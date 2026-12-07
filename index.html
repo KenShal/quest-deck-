@@ -697,6 +697,13 @@ canvas.fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .risk .body{flex:1;min-width:0;display:grid;gap:3px}.risk.done .body>div:first-child{text-decoration:line-through;color:var(--muted)}
 .risk.done .check{background:var(--pc);color:#fff}
 .reptxt{width:100%;border:0;background:var(--sunk);border-radius:12px;padding:12px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;color:var(--ink)}
+.mlist{background:var(--surface);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;text-align:left;padding:14px 16px;color:var(--ink)}
+.mlist .mrow+.mrow{border-top:.5px solid var(--line)}
+.mrow .ico{color:var(--accent)}.mrow>.ico:last-child:not(:first-child){color:var(--muted);width:16px;margin-left:auto}
+.mrow .mt{display:grid;gap:1px}.mrow .mt b{font-weight:600;font-size:16px}.mrow .mt small{color:var(--muted);font-size:13px}
+.mrow.solo{background:var(--surface);border-radius:14px}
+.plmore summary{list-style:none;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:4px 0}.plmore summary::-webkit-details-marker{display:none}.plmore-in{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 0 2px}
 #coach-btn{display:none}
 </style>
 
@@ -730,6 +737,7 @@ canvas.fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 
 <script>
 const ICON={
+  more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
   check:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   star:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   sun:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -759,7 +767,9 @@ const ICON={
   plan:'<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10.5l1.5 1.5 3-3M8.5 16.5h7"/></svg>',
   gantt:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4.5" width="9" height="4" rx="1.5"/><rect x="8" y="10" width="12" height="4" rx="1.5"/><rect x="5" y="15.5" width="8" height="4" rx="1.5"/></svg>'
 };
-const VIEWS=[['focus','Focus',ICON.bolt],['today','Today',ICON.today],['inbox','Inbox',ICON.inbox],['projects','Projects',ICON.boss],['plan','Plan',ICON.plan],['timeline','Timeline',ICON.gantt],['upcoming','Upcoming',ICON.cal],['matrix','Matrix',ICON.grid],['review','Review',ICON.review],['money','Money',ICON.rupee]];
+const VIEWS=[['today','Today',ICON.today],['inbox','Inbox',ICON.inbox],['projects','Projects',ICON.boss],['upcoming','Upcoming',ICON.cal],['focus','Focus',ICON.bolt],['more','More',ICON.more]];
+const ALLV=['focus','today','inbox','projects','plan','timeline','upcoming','matrix','review','money','admin','more'];
+const NAVOF=v=>['plan','timeline'].includes(v)?'projects':['matrix','review','money','admin'].includes(v)?'more':v;
 const CAT_DEFAULTS=[{n:'Work',c:'--work'},{n:'Personal',c:'--personal'},{n:'Ministry',c:'--ministry'}];
 const CAT_PALETTE=['--blue','--green','--purple','--orange','--pink','--teal'];
 // CATS and CATVAR are filled from S.meta.cats (Admin page) and fall back to the three defaults.
@@ -810,7 +820,7 @@ const DEFAULT_REWARDS=[{id:'r1',name:'Social media',cost:15},{id:'r2',name:'Game
 const S={projects:{},tasks:{},meta:{},mode:'connecting',db:null,view:'focus',area:'All',openProject:null,showReport:false,coach:null};
 try{const a=localStorage.getItem('qd-area');if(a)S.area=a}catch{}
 let soundOn=true;try{soundOn=localStorage.getItem('qd-sound')!=='off'}catch{}
-const h=location.hash.slice(1);if(VIEWS.some(v=>v[0]===h))S.view=h;
+const h=location.hash.slice(1);if(ALLV.includes(h))S.view=h==='plan'?'projects':h;
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1071,23 +1081,23 @@ let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;d
 function draw(){
   const inboxN=openTasks().filter(t=>t.status==='inbox').length;
   const overdue=openTasks().filter(t=>t.due&&t.due<today()&&t.status!=='inbox').length;
-  document.getElementById('tabs').innerHTML=VIEWS.map(([k,l,ic])=>{const c=k==='inbox'?inboxN:k==='today'?overdue:k==='money'?moneyTodo().length:0;
-    return `<button data-view="${k}" ${S.view===k?'aria-current="page"':''}>${ic}<span>${l}</span>${c?`<span class="count ${k==='today'?'hot':''}">${c}</span>`:''}</button>`}).join('');
+  document.getElementById('tabs').innerHTML=VIEWS.map(([k,l,ic])=>{const c=k==='inbox'?inboxN:k==='today'?overdue:k==='more'?moneyTodo().length:0;
+    return `<button data-view="${k}" ${NAVOF(S.view)===k?'aria-current="page"':''}>${ic}<span>${l}</span>${c?`<span class="count ${k==='today'?'hot':''}">${c}</span>`:''}</button>`}).join('');
   const sync={connecting:['','Connecting…'],sync:['ok','Synced across devices'],slow:['warn','Saved copy · reconnecting'],local:['warn','This device only']}[S.mode];
   document.getElementById('sync').innerHTML=`<span class="dot ${sync[0]}"></span>${sync[1]}`;
   const counts={};CATS.forEach(c=>counts[c]=openTasks().filter(t=>catOf(t)===c&&t.status!=='someday').length);
   document.getElementById('cats').innerHTML=['All',...CATS].map(c=>`<button class="cat" data-act="area" data-id="${c}" aria-pressed="${S.area===c}">${c!=='All'?`<i style="background:var(${CATVAR[c]})"></i>`:''}${c}${c!=='All'?`<span class="n">${counts[c]}</span>`:''}</button>`).join('');
-  const titles={today:'Today',inbox:'Inbox',projects:'Projects',upcoming:'Upcoming',matrix:'Matrix',review:'Review',focus:'Focus',money:'Money',admin:'Admin',plan:'Plan',timeline:'Timeline'};
+  const titles={today:'Today',inbox:'Inbox',projects:'Projects',upcoming:'Upcoming',matrix:'Matrix',review:'Review',focus:'Focus',money:'Money',admin:'Admin',plan:'Projects',timeline:'Timeline',more:'More'};
   setTimeout(autoLayout,0);
   document.getElementById('lt-title').textContent=titles[S.view]||'Today';
   document.getElementById('lt-eyebrow').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('hud').hidden=S.view!=='today';
-  document.getElementById('cats').hidden=['review','focus','money','admin'].includes(S.view);
-  document.getElementById('capture').hidden=['review','focus','money','admin','timeline'].includes(S.view);
+  document.getElementById('cats').hidden=!!(S.planProject&&S.view==='projects')||['review','focus','money','admin','more','matrix','timeline'].includes(S.view);
+  document.getElementById('capture').hidden=['review','focus','money','admin','timeline','more'].includes(S.view);
   if(S.view==='today')drawHud();
   const v=document.getElementById('view');
   const gearEl=document.getElementById('lt-gear');if(gearEl){if(S.view==='admin')gearEl.setAttribute('aria-current','page');else gearEl.removeAttribute('aria-current')}
-  const html={admin:viewAdmin,focus:viewFocus,money:viewMoney,today:viewToday,inbox:viewInbox,projects:viewProjects,upcoming:viewUpcoming,matrix:viewMatrix,review:viewReview,plan:viewPlan,timeline:viewTimeline}[S.view]();
+  const html={more:viewMore,admin:viewAdmin,focus:viewFocus,money:viewMoney,today:viewToday,inbox:viewInbox,projects:viewProjects,upcoming:viewUpcoming,matrix:viewMatrix,review:viewReview,plan:viewProjects,timeline:viewTimeline}[S.view]();
   const banner='';
   const g0=document.getElementById('gantt');if(g0&&S.gL!=null){S.gL=g0.scrollLeft;S.gT=g0.scrollTop}
   v.innerHTML=banner+html;
@@ -1110,8 +1120,7 @@ function drawHud(){const st=stats();const dn=dayNumbers();
   const flame=`<span class="stat flame ${st.todayDone?'lit':st.atRisk?'risk':''}">${ICON.flame}<b>${st.streak}</b> day streak${streakTxt}</span>`;
   el.className='hud';
   el.innerHTML=`${ring}<div class="hud-main"><div class="hud-label">Done today</div><div class="bank"><b>${dn.doneToday.length}</b><span>of ${dn.target}</span></div><div class="hud-line">${line}</div></div>
-    <button class="cal-refresh ${S.calBusy?'busy':''}" data-act="cal-refresh" ${S.calBusy?'disabled':''}>${ICON.review}<span>${S.calBusy?'Refreshing…':'Refresh calendar'}</span>${S.calLast&&!S.calBusy?`<small>updated ${S.calLast.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).toLowerCase()}</small>`:''}</button>
-    <div class="hud-foot">${flame}<button class="spend" data-act="rewards" aria-label="Settings">Settings${ICON.right}</button></div>`}
+    <div class="hud-foot">${flame}</div>`}
 function tickCombo(){}
 setInterval(()=>{if(!document.querySelector('.sheet'))render()},60000);
 
@@ -1212,16 +1221,7 @@ function bossCard(p){const i=projectInfo(p);const total=i.ts.length;const pct=to
     <span class="area" style="color:${c?`var(${CATVAR[c]})`:'var(--muted)'}">${c||'No category'}</span><h3>${esc(p.name)}</h3>
     <div class="hp"><div class="bar"><i style="width:${pct}%"></i></div><div class="lbl"><span class="mono">${i.open.length}/${total} HP</span><span>${i.next.length} next · ${i.open.length-i.next.length} other</span></div></div>
     <div class="row2"><span class="health ${i.health[1]}">${i.health[0]}</span><span>${p.deadline?(i.left<0?`${-i.left}d past`:`${i.left}d left`):'No deadline'}</span></div></button>`}
-function viewProjects(){if(S.openProject&&S.projects[S.openProject])return viewProject(S.projects[S.openProject]);
-  const ps=projects().filter(pInArea);
-  const groups=S.area==='All'?[...CATS,null]:[S.area];
-  const loose=S.area==='All'?[]:sortTasks(openTasks().filter(t=>!t.projectId&&t.cat===S.area&&t.status!=='inbox'));
-  return `<section><div class="sec-head"><h2>Projects</h2><button class="btn sm primary" data-act="new-project">New project</button></div>
-   <p style="margin:0;color:var(--muted);font-size:13px">Each project is a boss. Its health bar is the work left. Clear every task to defeat it.</p>
-   ${ps.length?groups.map(g=>{const list=ps.filter(p=>catOfProject(p)===g);if(!list.length)return '';
-     return `${S.area==='All'?`<div class="groupname">${g?`<i style="background:var(${CATVAR[g]})"></i>${g}`:'No category'}</div>`:''}<div class="bosses">${list.map(bossCard).join('')}</div>`}).join('')
-   :`<div class="empty-note">No ${S.area==='All'?'':S.area+' '}projects yet. Create one, or type <code>#name</code> in the capture box to make one on the fly.</div>`}
-   ${loose.length?`<div class="eyebrow" style="margin-top:6px">${S.area} tasks without a project</div>${listOf(loose)}`:''}</section>`}
+function viewProjects(){return viewPlan()}
 
 function viewProject(p){const i=projectInfo(p);const groups=[['next','Next actions'],['waiting','Waiting for'],['inbox','Unsorted'],['someday','Someday']];const c=catOfProject(p);
   const done=i.ts.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||'')>(a.doneAt||'')?1:-1);
@@ -1378,21 +1378,18 @@ function planCard(p){const i=planInfo(p),c=catOfProject(p);
   </button>`}
 
 function viewPlan(){
+  if(S.openProject&&!S.planProject){S.planProject=S.openProject}
   if(S.planProject&&S.projects[S.planProject])return viewPlanProject(S.projects[S.planProject]);
   const ps=projects().filter(pInArea);const td=today(),wkEnd=addDays(weekStart(),6);
   const mine=openTasks().filter(inArea).filter(t=>t.projectId&&S.projects[t.projectId]&&!S.projects[t.projectId].archived);
-  const over=mine.filter(t=>t.due&&t.due<td).sort((a,b)=>a.due<b.due?-1:1);
-  const week=mine.filter(t=>t.due&&t.due>=td&&t.due<=wkEnd);
-  const blocked=mine.filter(isBlocked);
-  const risky=ps.filter(p=>{const h=planInfo(p).health[1];return h==='warning'||h==='critical'});
+  const over=mine.filter(t=>t.due&&t.due<td);
   const load=weekLoad(ps.map(p=>p.id));
-  const tile=(n,l,cls)=>`<div class="tile ${n&&cls?cls:''}"><b>${n}</b><span>${l}</span></div>`;
-  return `<section class="plan"><div class="sec-head"><h2>Plans</h2><button class="btn sm primary" data-act="plan-new">New plan</button></div>
-   <div class="tiles">${tile(over.length,'Overdue','hot')}${tile(week.length,'Due this week','')}${tile(blocked.length,'Blocked','warm')}${tile(risky.length,'Plans at risk','warm')}</div>
-   ${over.length?`<div class="eyebrow" style="margin-top:2px">Slipped</div><div class="list">${over.slice(0,5).map(t=>`<div class="row" style="padding:10px 14px"><button class="check p${t.priority||3}" data-act="done" data-id="${t.id}" aria-label="Complete: ${esc(t.title)}">${ICON.check}</button><div class="body"><button class="title" data-act="plan-edit" data-id="${t.id}">${esc(t.title)}</button><div class="meta"><span class="late">${ICON.clock}${diffDays(td,t.due)}d late</span><span>${esc(S.projects[t.projectId].name)}</span></div></div></div>`).join('')}${over.length>5?`<div class="plc-sub" style="padding:0 14px 10px">and ${over.length-5} more. Open a plan to see them.</div>`:''}</div>`:''}
-   ${load.length?`<div class="banner">${load.slice(0,2).map(l=>`Week of ${fmtD(l.wk)}: <b>${+l.h.toFixed(1)}h</b> planned against ${l.cap}h capacity.`).join('<br>')}</div>`:''}
-   ${ps.length?`<div class="plcs">${ps.map(planCard).join('')}</div>`:`<div class="empty-note">No plans yet. Tap <b>New plan</b> and pick a template: ministry project, digital solution, new product transfer, DMAIC improvement and more.</div>`}
-   <form class="capf" data-form="cap"><label for="cap-h">Weekly capacity for project work</label><input id="cap-h" type="number" min="1" max="120" step="1" value="${+S.meta.capH||20}"><span>hours</span><button class="btn sm" type="submit">Set</button></form>
+  const loose=S.area==='All'?[]:sortTasks(openTasks().filter(t=>!t.projectId&&t.cat===S.area&&t.status!=='inbox'));
+  return `<section class="plan"><div class="sec-head"><h2>Projects</h2><button class="btn sm primary" data-act="plan-new">New project</button></div>
+   ${over.length?`<div class="banner">${over.length} task${over.length>1?'s':''} overdue across your projects.</div>`:''}
+   ${load.length?`<div class="banner">${load.slice(0,1).map(l=>`Week of ${fmtD(l.wk)}: <b>${+l.h.toFixed(1)}h</b> planned against ${l.cap}h capacity.`).join('')}</div>`:''}
+   ${ps.length?`<div class="plcs">${ps.map(planCard).join('')}</div>`:`<div class="empty-note">No projects yet. Tap <b>New project</b> and pick a template with phases, or start blank.</div>`}
+   ${loose.length?`<div class="eyebrow" style="margin-top:6px">${S.area} tasks without a project</div>${listOf(loose)}`:''}
   </section>`}
 
 function planRow(t,lvl,ctx){const done=t.status==='done',um=done?[]:unmet(t),kids=ctx.kids[t.id]||[];const meta=[];
@@ -1427,8 +1424,8 @@ function viewPlanProject(p){const i=planInfo(p),c=catOfProject(p),mode=S.planMod
     <div class="chips">${c?`<span class="chip2">${catDot(c)}${c}</span>`:''}${i.start?`<span class="chip2">Starts ${fmtD(i.start)}</span>`:''}${i.overdue.length?`<span class="chip2 late">${i.overdue.length} overdue</span>`:''}${i.blocked.length?`<span class="chip2 warm">${i.blocked.length} blocked</span>`:''}</div>
   </div>`;
   const tools=`<div class="plbar"><div class="seg" id="plan-mode" role="group">${PMODES.map(([k,l])=>`<button type="button" data-act="plan-mode" data-id="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
-    <div class="plb-r"><button class="btn sm" data-act="phase-add" data-id="${p.id}">+ Phase</button><button class="btn sm" data-act="plan-add" data-id="${p.id}">+ Task</button><button class="btn sm" data-act="plan-add" data-id="${p.id}" data-ms="1">+ Milestone</button></div></div>
-    <div class="plmore"><button class="linkbtn" data-act="plan-risks" data-id="${p.id}">Risks${risks.length?` (${risks.length} open)`:''}</button><button class="linkbtn" data-act="plan-report" data-id="${p.id}">Status report</button><button class="linkbtn" data-act="plan-baseline" data-id="${p.id}">${p.baseline?'Reset baseline':'Lock baseline'}</button><button class="linkbtn" data-act="edit-project" data-id="${p.id}">Edit plan</button><button class="linkbtn" data-act="tl-open" data-id="${p.id}">Timeline</button></div>`;
+    <div class="plb-r"><button class="btn sm" data-act="phase-add" data-id="${p.id}">+ Phase</button><button class="btn sm" data-act="plan-add" data-id="${p.id}">+ Task</button></div></div>
+    <details class="plmore"><summary>More</summary><div class="plmore-in"><button class="linkbtn" data-act="plan-add" data-id="${p.id}" data-ms="1">Add milestone</button><button class="linkbtn" data-act="plan-risks" data-id="${p.id}">Risks${risks.length?` (${risks.length} open)`:''}</button><button class="linkbtn" data-act="plan-report" data-id="${p.id}">Status report</button><button class="linkbtn" data-act="plan-baseline" data-id="${p.id}">${p.baseline?'Reset baseline':'Lock baseline'}</button><button class="linkbtn" data-act="tl-open" data-id="${p.id}">Timeline</button><button class="linkbtn" data-act="edit-project" data-id="${p.id}">Edit project</button></div></details>`;
   let body='';
   if(mode==='board')body=planBoard(p,i);
   else{
@@ -1440,7 +1437,7 @@ function viewPlanProject(p){const i=planInfo(p),c=catOfProject(p),mode=S.planMod
     body=phases.map(ph=>block(ph,top.filter(t=>t.phaseId===ph.id))).join('')+(unplanned.length?block(null,unplanned):'')
       +(!phases.length&&!unplanned.length?`<div class="empty-note">This plan is empty. Add a phase, then add main tasks and sub-tasks with their target dates. Or use <b>New plan</b> to start from a template.</div>`:'');
   }
-  return `<section class="plan"><button class="back" data-act="plan-close">${ICON.left}All plans</button>${head}
+  return `<section class="plan"><button class="back" data-act="plan-close">${ICON.left}All projects</button>${head}
     ${load.length?`<div class="banner">${load.slice(0,2).map(l=>`Week of ${fmtD(l.wk)}: <b>${+l.h.toFixed(1)}h</b> planned against ${l.cap}h capacity. Consider moving something.`).join('<br>')}</div>`:''}
     ${tools}${body}</section>`}
 
@@ -1584,7 +1581,7 @@ function openReport(pid){const p=S.projects[pid];if(!p)return;const txt=reportTe
 /* ---------- project plans: actions ---------- */
 function planClick(a,id,el,e){
   switch(a){
-    case 'plan-open':S.planProject=id;S.tlProject=id;S.gL=null;setView('plan');return true;
+    case 'plan-open':S.planProject=id;S.tlProject=id;S.gL=null;setView('projects');return true;
     case 'plan-close':S.planProject=null;render();window.scrollTo({top:0});return true;
     case 'plan-new':openTemplatePicker();return true;
     case 'tpl-pick':openTemplateForm(id);return true;
@@ -1618,7 +1615,7 @@ function planSubmit(f){const k=f.dataset.form;
   if(k==='tpl'){const tpl=TPLS.find(x=>x.id===f.dataset.id);const g=i=>document.getElementById(i).value;
     const name=g('tp-name').trim()||tpl.name,cat=document.getElementById('tp-cat').dataset.v||tpl.cat,start=g('tp-start')||today();let end=g('tp-end')||addDays(start,tplNominal(tpl));if(end<=start)end=addDays(start,14);
     const r=buildPlan(tpl,name,cat,start,end);saveProject(r.p);r.tasks.forEach(saveTask);closeSheet();
-    S.planProject=r.p.id;S.tlProject=r.p.id;S.planMode='list';setView('plan');
+    S.planProject=r.p.id;S.tlProject=r.p.id;S.planMode='list';setView('projects');
     toast(r.tasks.length?`<b>${esc(name)}</b> is ready: ${r.p.phases.length} phases, ${r.tasks.length} items`:`<b>${esc(name)}</b> created. Add your first phase.`);return true}
   if(k==='phase'){const p=S.projects[f.dataset.project];const nm=document.getElementById('ph-name').value.trim();if(!p||!nm)return true;
     const ph=p.phases||[];saveProject({...p,phases:f.dataset.id?ph.map(x=>x.id===f.dataset.id?{...x,name:nm}:x):[...ph,{id:'ph_'+uid(),name:nm}]});closeSheet();return true}
@@ -2101,6 +2098,17 @@ function openBudgetSheet(){const mm=S.meta.money||{};
 
 /* ---------- admin: the lists the rest of the app uses ---------- */
 const MONEY_FIXED=['Uncategorized','Cash Withdrawal','Ignored'];
+function viewMore(){
+  const row=(v,l,ic,sub)=>`<button class="mrow" data-view="${v}">${ic}<span class="mt"><b>${l}</b><small>${sub}</small></span>${ICON.right}</button>`;
+  return `<section class="more"><div class="mlist">
+    ${row('money','Money',ICON.rupee,'Payments and budgets')}
+    ${row('matrix','Matrix',ICON.grid,'Urgent and important')}
+    ${row('review','Review',ICON.review,'How your week went')}
+    ${row('timeline','Timeline',ICON.gantt,'All project dates on one chart')}
+    ${row('admin','Settings',ICON.more,'Categories and options')}
+  </div>
+  <button class="mrow solo ${S.calBusy?'busy':''}" data-act="cal-refresh" ${S.calBusy?'disabled':''}>${ICON.review}<span class="mt"><b>${S.calBusy?'Refreshing…':'Refresh calendar'}</b><small>${S.calLast&&!S.calBusy?'updated '+S.calLast.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).toLowerCase():'Re-place tasks in free slots'}</small></span></button></section>`}
+
 function viewAdmin(){const used=n=>openTasks().filter(t=>catOf(t)===n).length;
   const mcats=(M.cats||[]).filter(c=>!MONEY_FIXED.includes(c));const quick=S.meta.money?.quick||[];
   const spentIn=c=>(M.rows||[]).filter(r=>r.category===c).length;
@@ -2236,7 +2244,7 @@ document.addEventListener('touchstart',e=>{swX=e.target.closest('#weekstrip,#tl-
 document.addEventListener('touchend',e=>{if(swX==null)return;const dx=e.changedTouches[0].clientX-swX;swX=null;if(Math.abs(dx)>50){S.calDay=addDays(S.calDay||today(),dx<0?7:-7);render()}},{passive:true});
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='tl')S.tlTop=e.target.scrollTop},true);
 /* ---------- events ---------- */
-function setView(v){if(v!==S.view){const el=document.getElementById('view');el.classList.add('enter');setTimeout(()=>el.classList.remove('enter'),800)}S.view=v;if(v!=='projects')S.openProject=null;try{history.replaceState(null,'','#'+v)}catch{}render();window.scrollTo({top:0});if(v==='money')moneyLoad()}
+function setView(v){if(v!==S.view){const el=document.getElementById('view');el.classList.add('enter');setTimeout(()=>el.classList.remove('enter'),800)}if(v==='plan')v='projects';S.view=v;S.openProject=null;if(!['projects','timeline'].includes(v))S.planProject=null;try{history.replaceState(null,'','#'+v)}catch{}render();window.scrollTo({top:0});if(v==='money')moneyLoad()}
 document.addEventListener('click',e=>{
   const vb=e.target.closest('[data-view]');if(vb&&!e.target.closest('.sheet')){setView(vb.dataset.view);return}
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
@@ -2270,9 +2278,9 @@ document.addEventListener('click',e=>{
   if(a==='rewards'){setView('admin');return}
   if(a==='resched'){openRescheduleSheet(id);return}
   if(a==='rs-quick'){reschedule(id,el.dataset.d,el.dataset.h);return}
-  if(a==='open-project'){S.view='projects';S.openProject=id;try{history.replaceState(null,'','#projects')}catch{}render();window.scrollTo({top:0});return}
-  if(a==='close-project'){S.openProject=null;render();return}
-  if(a==='new-project'){openProjectSheet(null);return}
+  if(a==='open-project'){S.view='projects';S.openProject=null;S.planProject=id;S.tlProject=id;try{history.replaceState(null,'','#projects')}catch{}render();window.scrollTo({top:0});return}
+  if(a==='close-project'){S.openProject=null;S.planProject=null;render();return}
+  if(a==='new-project'){openTemplatePicker();return}
   if(a==='new-recurring'){openTaskSheet(null,{recur:'weekly'});return}
   if(a==='edit-project'){openProjectSheet(id);return}
   if(a==='swatch'){const w=document.getElementById('p-color');w.dataset.v=id;w.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));return}
@@ -2335,7 +2343,7 @@ document.addEventListener('change',e=>{if(e.target.id==='e-recur'){const w=docum
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(planSubmit(f))return;
   if(f.id==='qa'){const inp=document.getElementById('qa-input');const v=inp.value.trim();if(!v)return;
-    const extra=S.view==='projects'&&S.openProject?{projectId:S.openProject}:S.view==='plan'&&S.planProject?{projectId:S.planProject}:{};const t=addFromText(v,extra);inp.value='';updatePreview();
+    const extra=(S.view==='projects'||S.view==='plan')&&S.planProject?{projectId:S.planProject}:{};const t=addFromText(v,extra);inp.value='';updatePreview();
     if(t){toast(t.status==='inbox'?`Captured to Inbox: ${esc(t.title)}`:`Added: ${esc(t.title)}${t.recur?' · '+esc(recurLabel(t)):t.due?' · '+fmtDate(t.due):''}${t.at?' · '+fmtTime(t.at):''}`);warnOverlap(t)}return}
   if(f.dataset.form==='park'){const inp=document.getElementById('park-input');const v=inp.value.trim();if(!v)return;inp.value='';
     saveTask({id:'t_'+uid(),title:v,status:'inbox',priority:3,size:'M',createdAt:new Date().toISOString()});toast('Parked. It is safe in the Inbox.');return}
@@ -2404,7 +2412,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
     const base=id?S.projects[id]:{id:'p_'+uid(),createdAt:new Date().toISOString()};
     const p={...base,name:g('p-name').trim()||'Untitled',area:document.getElementById('p-area').dataset.v||'Work',start:g('p-start')||null,deadline:g('p-deadline')||null,goal:g('p-goal').trim(),desc:g('p-desc').trim(),color:document.getElementById('p-color').dataset.v};
     const picks=[...document.querySelectorAll('[data-sg]:checked')].map(c=>SUGG[+c.dataset.sg]).filter(Boolean);
-    saveProject(p);closeSheet();if(!id){S.openProject=p.id;S.view='projects';render()}
+    saveProject(p);closeSheet();if(!id){S.openProject=null;S.planProject=p.id;S.view='projects';render()}
     if(picks.length){const td=today();picks.forEach(x=>{const due=x.dueInDays!=null?addDays(td,x.dueInDays):(x.kind==='event'?td:null);
       saveTask({id:'t_'+uid(),createdAt:new Date().toISOString(),title:x.title,projectId:p.id,status:'next',priority:x.priority,size:x.size,kind:x.kind||null,urgent:x.urgent,important:x.important,due})});
       SUGG=[];toast(`Added <b>${picks.length} task${picks.length>1?'s':''}</b> to ${esc(p.name)}.`)}
