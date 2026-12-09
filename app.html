@@ -686,6 +686,16 @@ canvas.fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .mrow .mt{display:grid;gap:1px}.mrow .mt b{font-weight:600;font-size:16px}.mrow .mt small{color:var(--muted);font-size:13px}
 .mrow.solo{background:var(--surface);border-radius:14px}
 .plmore summary{list-style:none;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:4px 0}.plmore summary::-webkit-details-marker{display:none}.plmore-in{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 0 2px}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:25;width:54px;height:54px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:600 24px var(--f-body);box-shadow:0 6px 18px rgba(0,0,0,.25);display:grid;place-items:center}
+.fab:active{transform:scale(.94)}@media (min-width:900px){.fab{bottom:28px;right:28px}}
+.bigamt{font-size:34px!important;font-weight:700;padding:12px 14px!important}
+.mact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mstrip{display:grid;gap:8px;width:100%;text-align:left;border:0;background:var(--surface);border-radius:14px;padding:14px 16px;color:var(--ink)}
+.ms-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ms-top b{font-size:20px}.ms-top span,.ms-sub{color:var(--muted);font-size:13px}
+.trend{display:grid;gap:10px}.trend svg{width:100%;height:auto;display:block}
+.ttot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ttot b{font-size:24px}.ttot span{color:var(--muted);font-size:13px}
+.trend .tv{font:600 9px var(--f-body);fill:var(--muted)}.trend .tl{font:500 10px var(--f-body);fill:var(--muted)}
+.trend .tlim{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
 </style>
 
 <div class="app">
@@ -712,6 +722,7 @@ canvas.fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
   </main>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<button class="fab" id="fab" data-act="qlog" hidden aria-label="Log a spend">₹</button>
 <div id="chest-root"></div>
 <div id="fu-root" aria-live="polite"></div>
 <div id="sheet-root"></div>
@@ -801,7 +812,7 @@ const DEFAULT_REWARDS=[{id:'r1',name:'Social media',cost:15},{id:'r2',name:'Game
 const S={projects:{},tasks:{},meta:{},mode:'connecting',db:null,view:'focus',area:'All',openProject:null,showReport:false,coach:null};
 try{const a=localStorage.getItem('qd-area');if(a)S.area=a}catch{}
 let soundOn=true;try{soundOn=localStorage.getItem('qd-sound')!=='off'}catch{}
-const h=location.hash.slice(1);if(ALLV.includes(h))S.view=h==='plan'?'projects':h;
+const h=location.hash.slice(1);if(ALLV.includes(h))S.view=h==='plan'?'projects':h;else if(h.split('=')[0]==='log'){S.view='money';S.pendingLog=h.split('=')[1]||''}
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1073,6 +1084,7 @@ function draw(){
   document.getElementById('lt-title').textContent=titles[S.view]||'Today';
   document.getElementById('lt-eyebrow').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   document.getElementById('hud').hidden=S.view!=='today';
+  document.getElementById('fab').hidden=!(MC.url&&['today','money','focus','projects','upcoming'].includes(S.view));
   document.getElementById('cats').hidden=!!(S.planProject&&S.view==='projects')||['review','focus','money','admin','more','matrix','timeline'].includes(S.view);
   document.getElementById('capture').hidden=['review','focus','money','admin','timeline','more'].includes(S.view);
   if(S.view==='today')drawHud();
@@ -1175,7 +1187,7 @@ function viewToday(){const td=today();
   const doneToday=tasks().filter(inArea).filter(t=>t.status==='done'&&isoDay(t.doneAt)===td);
   const evening=new Date().getHours()>=18;const closed=S.meta.reports?.[td]?.closed;
   const showRep=S.showReport||(evening&&!closed);
-  return `${showRep?reportHtml():''}
+  return `${moneyStrip()}${showRep?reportHtml():''}
    ${rd.length?`<section><div class="sec-head"><h2>Heads-up</h2>${rd.length>2?`<span class="sub">+${rd.length-2} more</span>`:''}</div>
      <div class="radar">${rd.slice(0,2).map(alertRow).join('')}</div></section>`:''}
    ${winSlots?`<section><div class="sec-head"><h2>Must-wins</h2></div><div class="wins">${winSlots}</div></section>`:''}
@@ -1966,7 +1978,7 @@ async function moneyLoad(force){if(!MC.url||M.busy)return;if(!force&&Date.now()-
     if(!d||d.ok!==true)throw new Error(d&&d.error==='bad_token'?'token':d&&d.ok===false?'script':'missing');
     M.rows=d.rows||[];M.cats=d.categories||[];M.at=Date.now();cacheMoney()}
   catch(e){M.err=e.message==='token'?'The secret phrase did not match your script. Open Connection and check it.':e.message==='missing'?'Your sheet answered, but it does not have the Quest Deck addition yet. Add QuestDeck.gs and deploy a new version.':'Could not reach your sheet. Check your connection, then try Refresh.'}
-  M.busy=false;render()}
+  M.busy=false;render();setTimeout(maybePrompt,300)}
 function openMoneySheet(){sheet(`<form class="sheet" data-form="money-setup" role="dialog" aria-label="Connect your expense sheet" autocomplete="off">
     <h2>Connect your expense sheet</h2>
     <p style="margin:0;font-size:14px;color:var(--muted)">Paste the same Web app URL and secret phrase your iPhone Shortcut uses. They stay on this device and are only ever sent to your own script.</p>
@@ -1996,18 +2008,17 @@ function viewMoney(){const td=today();
   if(M.tab==='history')return `<section>${mtabs}${head}${err}</section>${historyHtml()}`;
   return `<section>${mtabs}${head}${err}
     <div class="mstats"><div class="mstat"><small>Today</small><b>${inr(dSum)}</b></div><div class="mstat"><small>This week</small><b>${inr(wSum)}</b></div><div class="mstat"><small>This month</small><b>${inr(mSum)}</b></div></div>
+    <div class="mact"><button class="btn primary" data-act="qlog">${ICON.rupee}Log a spend</button>${dSum===0&&!(mm.nospend||[]).includes(td)?`<button class="btn" data-act="nospend">No spend today</button>`:''}${logStreak()>1?`<span class="stat flame lit">${ICON.flame}<b>${logStreak()}</b> day streak</span>`:''}</div>
     </section>
-   <section><div class="sec-head"><h2>Budget</h2><button class="btn sm" data-act="money-budgets">${buds.length?'Edit':'Set budgets'}</button></div>
+   <section><div class="sec-head"><h2>Budget</h2><span style="display:flex;gap:6px"><button class="btn sm" data-act="money-remind">Remind me</button><button class="btn sm" data-act="money-budgets">${buds.length?'Edit':'Set budgets'}</button></span></div>
     <div class="qcard">${buds.length?buds.map(([l,spent,lim])=>{const left=lim-spent;return `<div class="brow"><div class="btop"><b style="color:${left<0?'var(--danger)':'inherit'}">${left<0?inr(-left)+' over':inr(left)+' left'}</b><span class="qnote">${l} · ${inr(spent)} of ${inr(lim)}</span></div>
       <div class="mbar ${left<0?'over':''}"><i style="width:${Math.min(100,spent/lim*100)}%"></i></div></div>`}).join(''):`<div class="qnote"><b style="color:var(--ink)">No budget yet.</b> Set a daily, weekly or monthly number, or all three. Each one shows what is left.</div>`}</div></section>
+   ${laterHtml()}
    ${one?`<section><div class="sec-head"><h2>What was this?</h2><span class="sub">${todo.length>1?(todo.length-1)+' more':''}</span></div>
      <div class="qcard"><div class="pay"><b>${inr(one.inr)}</b><span>${esc(notes[payKey(one)]||one.merchant)}</span><span class="qnote">${when(one)} · ${esc(one.method)}${notes[payKey(one)]?' · '+esc(one.merchant):''}</span></div>
        <div><button type="button" class="btn sm" data-act="pay-edit" data-row="${one.row}">${notes[payKey(one)]?'Edit note':'Add a note: what was it for?'}</button></div>
        <div class="seg">${cats.map(c=>`<button type="button" data-act="money-cat" data-row="${one.row}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}<button type="button" data-act="money-cat" data-row="${one.row}" data-cat="Ignored">Not a spend</button></div></div></section>`:''}
-   <section><div class="sec-head"><h2>Cash</h2></div>
-     <form class="qcard" data-form="cash" autocomplete="off"><div class="field"><label for="c-amt">Amount in ₹</label><input id="c-amt" type="number" min="1" step="1" inputmode="numeric" required></div>
-       <div class="field"><span class="lbl">Category</span>${segHtml('c-cat',cats[0],cats.map(c=>[c,esc(c)]))}</div>
-       <div><button class="btn primary" type="submit" id="c-go">Log cash</button></div></form></section>
+   <section><div class="sec-head"><h2>Spending</h2></div><div class="qcard">${trendHtml(spend,M.range||'7d')}</div></section>
    <section><div class="sec-head"><h2>Where it went this month</h2></div>${pie?`<div class="qcard">${pie}</div>`:`<div class="empty-note">No spending logged this month yet. Older months are under History.</div>`}</section>
    <section><div class="sec-head"><h2>Latest</h2><button class="btn sm" data-act="money-tab" data-id="history">History</button></div>
      ${M.rows.length?`<div class="list">${[...M.rows].sort(newest).slice(0,10).map(r=>payRow(r)).join('')}</div>`:`<div class="empty-note">No payments yet.</div>`}</section>`}
@@ -2076,6 +2087,90 @@ function openBudgetSheet(){const mm=S.meta.money||{};
     ${f('b-day','Daily budget',mm.dayLimit,'e.g. 500')}${f('b-week','Weekly budget',mm.weekLimit,'e.g. 3500')}${f('b-month','Monthly budget',mm.monthLimit,'e.g. 15000')}
     <div class="foot"><button type="button" class="btn ghost" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
   document.getElementById('b-day').focus()}
+
+/* ---------- money: quick log, log-later list, trend chart, new-payment prompt, daily reminder ---------- */
+const LATER_KEY='qd-money-later',SEEN_KEY='qd-money-seen',LASTCAT_KEY='qd-money-lastcat';
+let LATER=[];try{LATER=JSON.parse(localStorage.getItem(LATER_KEY)||'[]')||[]}catch{}
+const saveLater=()=>{try{localStorage.setItem(LATER_KEY,JSON.stringify(LATER))}catch{}};
+let SEEN=null;try{SEEN=JSON.parse(localStorage.getItem(SEEN_KEY)||'null')}catch{}
+const saveSeen=()=>{try{localStorage.setItem(SEEN_KEY,JSON.stringify((SEEN||[]).slice(-300)))}catch{}};
+function moneyLeft(){const mm=S.meta.money||{};const lim=+mm.dayLimit||0;if(!M.rows||!(lim>0))return null;const td=today();
+  const spent=M.rows.filter(r=>!NOSPEND.includes(r.category)&&r.date===td).reduce((s,r)=>s+(+r.inr||0),0);return{spent,limit:lim,left:lim-spent}}
+function logStreak(){const ns=new Set((S.meta.money||{}).nospend||[]);const days=new Set((M.rows||[]).filter(r=>!NOSPEND.includes(r.category)).map(r=>r.date));
+  let d=today(),n=0;if(!days.has(d)&&!ns.has(d))d=addDays(d,-1);while(days.has(d)||ns.has(d)){n++;d=addDays(d,-1)}return n}
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+
+function laterHtml(){if(!LATER.length)return '';
+  return `<section><div class="sec-head"><h2>To log later</h2><span class="sub">${LATER.length}</span></div><div class="list">${LATER.map(l=>`<div class="row" style="padding:10px 14px"><div class="body"><button class="title" data-act="later-open" data-id="${l.id}">${l.amount?inr(l.amount):'Amount not set'}${l.note?' · '+esc(l.note):''}</button><div class="meta"><span>${ago(l.at)}${l.cat?' · '+esc(l.cat):''}</span></div></div>
+    <button class="btn sm primary" data-act="later-open" data-id="${l.id}">Log</button><button class="mini" data-act="later-del" data-id="${l.id}" aria-label="Remove">${ICON.trash}</button></div>`).join('')}</div></section>`}
+
+function moneyStrip(){if(!MC.url)return '';const ml=moneyLeft();const n=LATER.length;if(!ml&&!n)return '';
+  const td=today();const nospend=((S.meta.money||{}).nospend||[]).includes(td);const loggedToday=(M.rows||[]).some(r=>r.date===td&&!NOSPEND.includes(r.category));
+  const over=ml&&ml.left<0;
+  return `<section><button class="mstrip" data-view="money">${ml?`<div class="ms-top"><b style="color:${over?'var(--danger)':'inherit'}">${over?inr(-ml.left)+' over':inr(ml.left)+' left'} today</b><span>${inr(ml.spent)} of ${inr(ml.limit)}</span></div>
+    <div class="mbar ${over?'over':''}"><i style="width:${Math.min(100,ml.spent/ml.limit*100)}%"></i></div>`:''}
+    ${n?`<div class="ms-sub">${n} spend${n>1?'s':''} waiting to be logged</div>`:!loggedToday&&!nospend&&new Date().getHours()>=12?`<div class="ms-sub">Nothing logged today yet</div>`:''}</button></section>`}
+
+function trendHtml(spend,range){const td=today(),mm=S.meta.money||{};let b=[],limit=0;
+  if(range==='6m'){const [y,m]=td.split('-').map(Number);for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    b.push({l:d.toLocaleDateString(undefined,{month:'short'}),v:spend.filter(r=>r.date.slice(0,7)===k).reduce((s,r)=>s+(+r.inr||0),0)})}limit=+mm.monthLimit||0}
+  else{const n=range==='30d'?30:7;for(let i=n-1;i>=0;i--){const d=addDays(td,-i);const v=spend.filter(r=>r.date===d).reduce((s,r)=>s+(+r.inr||0),0);
+    b.push({l:n===7?parseYmd(d).toLocaleDateString(undefined,{weekday:'short'}).slice(0,3):(i%5===0||i===n-1?String(+d.slice(8)):''),v,today:i===0})}limit=+mm.dayLimit||0}
+  const W=320,H=150,top=16,base=122,pad=8,n=b.length;const max=Math.max(1,...b.map(x=>x.v),limit)*1.12;const bw=(W-pad*2)/n;const y=v=>base-(v/max)*(base-top);
+  const bars=b.map((x,i)=>{const h=Math.max(x.v>0?2:0,base-y(x.v));const bx=pad+i*bw+bw*.15,w=bw*.7;const over=limit&&x.v>limit;
+    return `<rect x="${bx.toFixed(1)}" y="${(base-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4,w/2).toFixed(1)}" fill="${over?'var(--danger)':'var(--accent)'}" opacity="${x.today||range==='6m'?1:.75}"/>
+      ${n<=7&&x.v>0?`<text x="${(bx+w/2).toFixed(1)}" y="${(base-h-4).toFixed(1)}" text-anchor="middle" class="tv">${x.v>=1000?(x.v/1000).toFixed(1).replace('.0','')+'k':Math.round(x.v)}</text>`:''}
+      ${x.l?`<text x="${(bx+w/2).toFixed(1)}" y="${base+16}" text-anchor="middle" class="tl">${x.l}</text>`:''}`}).join('');
+  const line=limit?`<line x1="${pad}" x2="${W-pad}" y1="${y(limit).toFixed(1)}" y2="${y(limit).toFixed(1)}" class="tlim"/><text x="${W-pad}" y="${(y(limit)-4).toFixed(1)}" text-anchor="end" class="tv">budget ${inr(limit)}</text>`:'';
+  const total=b.reduce((s,x)=>s+x.v,0);const avgDiv=range==='6m'?6:b.length;
+  return `<div class="trend"><div class="seg" role="group" aria-label="Chart range">${[['7d','7 days'],['30d','30 days'],['6m','6 months']].map(([k,l])=>`<button type="button" data-act="money-range" data-id="${k}" aria-pressed="${range===k}">${l}</button>`).join('')}</div>
+    <div class="ttot"><b>${inr(total)}</b><span>${inr(total/avgDiv)} per ${range==='6m'?'month':'day'} on average</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of spending, ${inr(total)} in total">${line}${bars}</svg></div>`}
+
+function openQuickLog(pre={}){if(!MC.url){openMoneySheet();return}
+  const cats=payCats();let last='';try{last=localStorage.getItem(LASTCAT_KEY)||''}catch{}
+  const cat=cats.includes(pre.cat)?pre.cat:cats.includes(last)?last:cats[0];const ml=moneyLeft();
+  sheet(`<form class="sheet" data-form="qlog" data-later="${pre.laterId||''}" role="dialog" aria-label="Log a spend" autocomplete="off">
+    <h2>${pre.laterId?'Finish this one':'Log a spend'}</h2>
+    ${ml?`<div class="qnote" style="margin-top:-6px">${ml.left<0?inr(-ml.left)+' over':inr(ml.left)+' left'} today</div>`:''}
+    <div class="field"><label for="q-amt">Amount in ₹</label><input id="q-amt" class="bigamt" type="number" min="1" step="1" inputmode="decimal" value="${pre.amount?esc(String(pre.amount)):''}" placeholder="0"></div>
+    <div class="field"><span class="lbl">Category</span>${segHtml('q-cat',cat,cats.map(c=>[c,esc(c)]))}</div>
+    <div class="field"><label for="q-note">What was it? (optional)</label><input id="q-note" value="${esc(pre.note||'')}" placeholder="Tea, auto, groceries…"></div>
+    <div class="foot"><button type="button" class="btn ghost" data-act="qlog-later">${pre.laterId?'Keep for later':'Log later'}</button><button class="btn primary" type="submit" id="q-go">Log it</button></div></form>`);
+  setTimeout(()=>{const e=document.getElementById('q-amt');if(e)e.focus()},50)}
+function qlogDraft(){const g=id=>document.getElementById(id);return{amount:Math.round(+g('q-amt').value)||0,cat:g('q-cat').dataset.v||'',note:g('q-note').value.trim()}}
+
+function categorizeRow(row,cat){const r=(M.rows||[]).find(x=>x.row===row);if(!r)return;const since=addDays(today(),-2);
+  const same=M.rows.filter(x=>x===r||(cat!=='Ignored'&&x.merchant===r.merchant&&x.category==='Uncategorized'&&x.date>=since&&!/^(cash spend|unknown merchant)$/i.test(x.merchant)));
+  same.forEach(x=>x.category=cat);render();
+  moneyCall({qd:'categorize',row,merchant:r.merchant,category:cat,remember:cat!=='Ignored',since}).then(d=>{if(!d||d.ok!==true)throw 0;cacheMoney()})
+    .catch(()=>{same.forEach(x=>x.category='Uncategorized');render();toast('Could not save that category. Check your connection and try again.')})}
+
+/* a new payment from the bank SMS: ask what it was, right when the app opens */
+function maybePrompt(){if(!MC.url||!M.rows||document.visibilityState!=='visible'||document.querySelector('.sheet'))return;
+  if(!SEEN){SEEN=M.rows.map(payKey);saveSeen();return}
+  const seen=new Set(SEEN);const r=moneyTodo().find(x=>!seen.has(payKey(x)));if(!r)return;
+  SEEN.push(payKey(r));saveSeen();const cats=payCats();const ml=moneyLeft();
+  sheet(`<div class="sheet" role="dialog" aria-label="New payment"><h2>What was this?</h2>
+    <div class="pay"><b style="font-size:34px">${inr(r.inr)}</b><span>${esc(r.merchant)}</span><span class="qnote">${moneyWhen(r)} · ${esc(r.method)}${ml?` · ${ml.left<0?inr(-ml.left)+' over':inr(ml.left)+' left'} today`:''}</span></div>
+    <div class="seg">${cats.map(c=>`<button type="button" data-act="qp-cat" data-row="${r.row}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}<button type="button" data-act="qp-cat" data-row="${r.row}" data-cat="Ignored">Not a spend</button></div>
+    <div class="foot"><button type="button" class="btn ghost" data-act="close-sheet">Later</button><button type="button" class="btn" data-act="qp-note" data-row="${r.row}">Add a note</button></div></div>`)}
+
+/* daily reminder: a repeating calendar event with an alert, added to the phone's own calendar */
+function openRemindSheet(){const mm=S.meta.money||{};
+  sheet(`<form class="sheet" data-form="remind" role="dialog" aria-label="Daily reminder" autocomplete="off"><h2>Daily spend reminder</h2>
+    <p style="margin:0;font-size:14px;color:var(--muted)">Adds a repeating event to your phone's calendar with an alert. Tapping it opens the Money tab, where today's budget left is the first thing you see.</p>
+    <div class="field"><label for="r-time">Remind me at</label><input id="r-time" type="time" value="${esc(mm.remindAt||'21:00')}" required></div>
+    <p style="margin:0;font-size:13px;color:var(--muted)"><b>Pop-up the moment you pay:</b> end your iPhone Shortcut (the one that logs bank SMS) with the action <i>Open URL</i> and this address: <code>${esc(location.origin+location.pathname)}#money</code>. The app opens straight to a "What was this?" question.</p>
+    <div class="foot"><button type="button" class="btn ghost" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Add to calendar</button></div></form>`)}
+function downloadReminder(time){const [h,m]=time.split(':');const d=today().replace(/-/g,'');const e=String((+h*60+ +m+15)%1440);const hh=String(+h).padStart(2,'0'),mi=String(+m).padStart(2,'0');
+  const eh=String(Math.floor(e/60)).padStart(2,'0'),em=String(e%60).padStart(2,'0');const url0=location.origin+location.pathname+'#money';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Quest Deck//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:daily-spend-reminder@quest-deck',`DTSTAMP:${icsStamp(new Date())}`,
+    `DTSTART:${d}T${hh}${mi}00`,`DTEND:${d}T${eh}${em}00`,'RRULE:FREQ=DAILY','SUMMARY:Check today\'s spend and budget',`DESCRIPTION:Open Quest Deck: ${url0}`,`URL:${url0}`,'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Check today\'s spend and budget','TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  const url=URL.createObjectURL(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;if(!/iPhone|iPad/.test(navigator.userAgent))a.download='daily-spend-reminder.ics';else a.target='_blank';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 
 /* ---------- admin: the lists the rest of the app uses ---------- */
 const MONEY_FIXED=['Uncategorized','Cash Withdrawal','Ignored'];
@@ -2304,6 +2399,17 @@ document.addEventListener('click',e=>{
   if(a==='note-chip'){const inp=document.getElementById('p-note');if(inp)inp.value=id;return}
   if(a==='pay-edit'){openPaySheet(+el.dataset.row);return}
   if(a==='money-budgets'){openBudgetSheet();return}
+  if(a==='qlog'){openQuickLog({});return}
+  if(a==='qlog-later'){const f=el.closest('form');const lid=f&&f.dataset.later;const d=qlogDraft();
+    if(lid){LATER=LATER.map(l=>l.id===lid?{...l,...d}:l)}else{LATER.push({id:'l_'+uid(),at:new Date().toISOString(),...d})}
+    saveLater();closeSheet();toast(lid?'Kept for later':'Saved. Finish it from the Money tab when you have a moment.');render();return}
+  if(a==='later-open'){const l=LATER.find(x=>x.id===id);if(l)openQuickLog({laterId:l.id,amount:l.amount,cat:l.cat,note:l.note});return}
+  if(a==='later-del'){LATER=LATER.filter(x=>x.id!==id);saveLater();render();return}
+  if(a==='qp-cat'){closeSheet();categorizeRow(+el.dataset.row,el.dataset.cat);return}
+  if(a==='qp-note'){closeSheet();openPaySheet(+el.dataset.row);return}
+  if(a==='money-range'){M.range=id;render();return}
+  if(a==='nospend'){const mm=S.meta.money||{};saveMeta({money:{...mm,nospend:[...(mm.nospend||[]),today()].slice(-120)}});toast('Marked today as a no-spend day');return}
+  if(a==='money-remind'){openRemindSheet();return}
   if(a==='money-tab'){M.tab=id;render();window.scrollTo({top:0});return}
   if(a==='h-method'){(M.h||(M.h={})).method=id;render();return}
   if(a==='money-refresh'){moneyLoad(true);return}
@@ -2367,6 +2473,13 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.form==='money-setup'){const url=document.getElementById('m-url').value.trim();const token=document.getElementById('m-token').value;
     if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){toast('That is not an Apps Script Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.');return}
     MC={url,token};try{localStorage.setItem('qd-money',JSON.stringify(MC))}catch{}M.rows=null;M.at=0;closeSheet();moneyLoad(true);return}
+  if(f.dataset.form==='qlog'){const d=qlogDraft();if(!(d.amount>0)){toast('Enter the amount first, or tap Log later.');return}
+    const lid=f.dataset.later;const go=document.getElementById('q-go');go.disabled=true;go.textContent='Logging…';
+    fetch(MC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:MC.token,amount:d.amount,category:d.cat,method:'Cash',merchant:d.note||'Cash spend',source:'Quest Deck'})})
+      .then(r=>{if(!r.ok)throw 0;try{localStorage.setItem(LASTCAT_KEY,d.cat)}catch{}if(lid){LATER=LATER.filter(x=>x.id!==lid);saveLater()}closeSheet();
+        const ml=moneyLeft();toast(`Logged <b>${inr(d.amount)}</b> · ${esc(d.cat)}${ml?` · ${ml.left-d.amount<0?inr(d.amount-ml.left)+' over':inr(ml.left-d.amount)+' left'} today`:''}`);return moneyLoad(true)})
+      .catch(()=>{go.disabled=false;go.textContent='Log it';toast('Could not log that. Check your connection, or tap Log later.')});return}
+  if(f.dataset.form==='remind'){const t=document.getElementById('r-time').value||'21:00';saveMeta({money:{...(S.meta.money||{}),remindAt:t}});downloadReminder(t);closeSheet();toast('Reminder file ready. Confirm it in your calendar.');return}
   if(f.dataset.form==='cash'){const amount=Math.round(+document.getElementById('c-amt').value);const category=document.getElementById('c-cat').dataset.v;if(!(amount>0))return;
     const go=document.getElementById('c-go');go.disabled=true;go.textContent='Logging…';
     fetch(MC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:MC.token,amount,category,method:'Cash',merchant:'Cash spend',source:'Quest Deck'})})
@@ -2438,8 +2551,12 @@ function sampleData(){const td=today();const iso=new Date().toISOString();
   tasks.t_exr={id:'t_exr',title:'Example: Gym',cat:'Personal',priority:3,size:'M',status:'next',recur:'custom',recurDays:[1,3,5],due:td,createdAt:iso};
   return{projects,tasks,meta:{}}}
 
-async function boot(){render();if(S.view==='money')moneyLoad();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view==='money')moneyLoad()});
+async function boot(){render();moneyLoad();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')moneyLoad()});
+  setInterval(()=>{if(document.visibilityState==='visible')moneyLoad()},180000);
+  const openLog=()=>{if(S.pendingLog!=null){const amt=S.pendingLog;S.pendingLog=null;openQuickLog({amount:+amt||''})}};
+  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.split('=')[0]==='log'){S.view='money';S.pendingLog=h.split('=')[1]||'';render();setTimeout(openLog,200)}else if(ALLV.includes(h)&&h!==S.view){setView(h==='plan'?'projects':h)}});
+  setTimeout(openLog,700);
   let db=null;try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch{db=null}
   if(!db){const d=local.load()||sampleData();S.projects=d.projects||{};S.tasks=d.tasks||{};S.meta=d.meta||{};syncCats();S.mode='local';render();return}
   S.db=db;const got={p:false,t:false};
