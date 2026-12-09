@@ -2198,10 +2198,13 @@ function widgetScript(){const mm=S.meta.money||{};const app=location.origin+loca
   "const NOSPEND=['Cash Withdrawal','Ignored'];",
   "const p=n=>String(n).padStart(2,'0');const t=new Date();const today=t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate());",
   "const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');",
-  'let spent=0,ok=true;',
+  'let spent=0,ok=true,err="";',
   "try{const r=new Request(SHEET);r.method='POST';r.headers={'Content-Type':'text/plain;charset=utf-8'};r.body=JSON.stringify({token:TOKEN,qd:'list',since:today});",
-  "const d=await r.loadJSON();if(!d||d.ok!==true)throw 0;",
-  "spent=d.rows.filter(x=>x.date===today&&!NOSPEND.includes(x.category)).reduce((s,x)=>s+(+x.inr||0),0)}catch(e){ok=false}",
+  "r.onRedirect=req=>{const n=new Request(req.url);n.method='GET';return n};",
+  "const txt=await r.loadString();let d;try{d=JSON.parse(txt)}catch(e){throw new Error('Not JSON: '+txt.slice(0,80))}",
+  "if(!d||d.ok!==true)throw new Error('Sheet said: '+((d&&d.error)||'unknown'));",
+  "spent=d.rows.filter(x=>x.date===today&&!NOSPEND.includes(x.category)).reduce((s,x)=>s+(+x.inr||0),0)}catch(e){ok=false;err=String((e&&e.message)||e)}",
+  "if(!ok&&!config.runsInWidget){const al=new Alert();al.title='Quest Deck widget';al.message=err;await al.present()}",
   'const left=LIMIT-spent;const over=LIMIT>0&&left<0;',
   'const w=new ListWidget();w.url=APP;w.setPadding(14,14,14,14);',
   "w.backgroundColor=Color.dynamic(new Color('#ffffff'),new Color('#1c1c1e'));",
@@ -2212,7 +2215,7 @@ function widgetScript(){const mm=S.meta.money||{};const app=location.origin+loca
   "w.addSpacer();const W=120,H=7;const dc=new DrawContext();dc.size=new Size(W,H);dc.opaque=false;dc.respectScreenScale=true;",
   "dc.setFillColor(new Color('#8e8e93',0.25));dc.fillRect(new Rect(0,0,W,H));dc.setFillColor(over?red:accent);dc.fillRect(new Rect(0,0,W*Math.min(1,spent/LIMIT),H));",
   'const im=w.addImage(dc.getImage());im.imageSize=new Size(W,H);im.cornerRadius=3}',
-  "else if(!ok){w.addSpacer(4);const e=w.addText('Open Quest Deck');e.font=Font.systemFont(12);e.textColor=mute}",
+  "else if(!ok){w.addSpacer(4);const e=w.addText(err.slice(0,70)||'Open Quest Deck');e.font=Font.systemFont(10);e.textColor=mute}",
   'if(config.runsInWidget)Script.setWidget(w);else await w.presentSmall();Script.complete();'].join('\n')}
 function openWidgetSheet(){const link=location.origin+location.pathname+'#log';
   sheet(`<div class="sheet" role="dialog" aria-label="iPhone widget"><h2>iPhone widget</h2>
