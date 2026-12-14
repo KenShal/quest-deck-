@@ -13,9 +13,9 @@ function openCapture(pre={}){S.cap={mode:pre.mode||'task',area:pre.area||'',proj
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Capture</h2><div class="segtabs" style="width:170px"><button type="button" data-act="cap-mode" data-id="task" aria-pressed="${S.cap.mode==='task'}">Task</button><button type="button" data-act="cap-mode" data-id="note" aria-pressed="${S.cap.mode==='note'}">Note</button></div></div>
     <div class="field"><textarea id="cap-text" rows="4" placeholder="${S.cap.mode==='task'?'One task per line. Get it all out of your head.\ne.g. Call Raj about the mixer fri 3pm +work':'Anything worth keeping: an idea, a thought, a link, a quote…'}" aria-label="What's on your mind">${esc(pre.text||'')}</textarea></div>
     <div id="cap-prev" class="preview"></div>
-    <div class="field"><span class="lbl">File in</span>${areaSeg('cap-area',S.cap.area)}</div>
+    <div class="field" id="cap-area-wrap"><span class="lbl">Channel${S.cap.mode==='task'?' · required':''}</span>${areaSeg('cap-area',S.cap.area,S.cap.mode!=='task')}</div>
     ${S.cap.project?`<input type="hidden" id="cap-proj" value="${S.cap.project}"><div class="hint">Adding to <b>${esc(S.projects[S.cap.project]?.name||'')}</b></div>`:''}
-    <div class="foot"><span class="hint">No area? It waits in your Inbox. <span class="kbd">⌘</span>+<span class="kbd">Enter</span> saves.</span><button class="btn primary" type="submit">Save</button></div></form>`);
+    <div class="foot"><span class="hint">${S.cap.mode==='task'?'Every task needs a channel. Pick one, or type <code>+work</code> on a line.':'No channel? It waits in your brain inbox.'}</span><button class="btn primary" type="submit">Save</button></div></form>`);
   const ta=document.getElementById('cap-text');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);capPreview()}
 function capPreview(){const el=document.getElementById('cap-prev');if(!el)return;const v=document.getElementById('cap-text').value;const area=segVal('cap-area');
   if(S.cap.mode!=='task'){el.innerHTML=v.trim()?`<div>→ Note${area?` in <b>${esc(area)}</b>`:' in your brain inbox'}</div>`:'';return}
@@ -28,9 +28,13 @@ function saveCapture(){const v=document.getElementById('cap-text').value.trim();
     const url=(v.match(/https?:\/\/\S+/)||[])[0]||'';
     const n=saveNote(newNoteObj({title,body:lines.join('\n').trim(),cat:area||null,projectId:pid||null,kind:url&&v.trim()===url?'link':'note',url}));closeSheet();
     toast(`Saved to ${area?esc(area):'your brain inbox'}`,()=>deleteNote(n.id));return}
-  const made=v.split('\n').map(x=>x.trim()).filter(Boolean).map(l=>addFromText(l,{cat:area,projectId:pid})).filter(Boolean);closeSheet();
-  const ib=made.filter(t=>t.status==='inbox').length;
-  toast(made.length===1?`${ib?'Captured to Inbox':'Added'}: <b>${esc(made[0].title)}</b>${made[0].due?' · '+dueLabel(made[0].due).t:''}`:`<b>${made.length} tasks</b> captured${ib?`, ${ib} in your Inbox`:''}`,()=>made.forEach(t=>deleteTask(t.id)))}
+  const lines=v.split('\n').map(x=>x.trim()).filter(Boolean);
+  const missing=lines.filter(l=>!hasChannel(parseQuick(l,{cat:area,projectId:pid})));
+  if(missing.length){const w=document.getElementById('cap-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}buzz([30,40,30]);
+    toast(missing.length===lines.length?'Pick a channel first. Every task belongs to one.':`Pick a channel for: <b>${esc(missing[0])}</b>${missing.length>1?` and ${missing.length-1} more`:''}`);return}
+  const made=lines.map(l=>addFromText(l,{cat:area,projectId:pid})).filter(Boolean);closeSheet();
+  const ib=0;
+  toast(made.length===1?`Added to <b>${esc(areaOf(made[0])||'')}</b>: ${esc(made[0].title)}${made[0].due?' · '+dueLabel(made[0].due).t:''}`:`<b>${made.length} tasks</b> filed`,()=>made.forEach(t=>deleteTask(t.id)))}
 
 /* ---------- task editor ---------- */
 function openTaskSheet(id,preset={}){const isNew=!id;const t=isNew?{title:'',status:'next',priority:3,size:'M',...preset}:S.tasks[id];if(!t)return;delArmed=null;
@@ -41,7 +45,7 @@ function openTaskSheet(id,preset={}){const isNew=!id;const t=isNew?{title:'',sta
     <div class="field ttl"><textarea id="e-title" rows="${Math.min(3,Math.ceil((t.title||'').length/30)||1)}" placeholder="What needs doing?" required aria-label="Title" style="font:650 20px var(--f-display);background:none;padding:4px 2px;min-height:0;resize:none;letter-spacing:-.015em">${esc(t.title)}</textarea></div>
     ${isNew?'':`<div class="quick">${q('qs-today',ICON.today,'Today',t.due===td||t.todayOn===td)}${q('qs-tomorrow',ICON.arrow,'Tomorrow',t.due===addDays(td,1))}${q('qs-nextweek',ICON.cal,'Next week')}${q('win',ICON.star,t.mustWinOn===td?'In top 3':'Top 3',t.mustWinOn===td)}${q('start',ICON.bolt,'Start 2 min')}${q('qs-someday',ICON.moon,'Someday',t.status==='someday')}</div>`}
     <div class="field"><label for="e-notes">Notes and next step</label><textarea id="e-notes" rows="3" placeholder="What does done look like? What is the first physical step?">${esc(t.notes||'')}</textarea></div>
-    <div class="field"><span class="lbl">Area</span>${areaSeg('e-area',a)}</div>
+    <div class="field" id="e-area-wrap"><span class="lbl">Channel · required</span>${areaSeg('e-area',canonArea(a)||'',false)}</div>
     <div class="grid2"><div class="field"><label for="e-project">Project</label><select id="e-project">${projOptions(t.projectId,'')}</select></div>
       <div class="field"><label for="e-status">Status</label><select id="e-status">${[['inbox','Inbox'],['next','Next action'],['waiting','Waiting for'],['someday','Someday / idea'],['done','Done']].map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
     <div class="grid2"><div class="field"><label for="e-due">Due</label><input id="e-due" type="date" value="${t.due||''}"></div><div class="field"><label for="e-time">Time slot</label><input id="e-time" type="time" value="${t.at||''}"></div></div>
@@ -75,6 +79,7 @@ function readTaskForm(f){const id=f.dataset.id;const t=id?S.tasks[id]:newTask({}
   return{t,n,recurDays}}
 function submitTask(f){const {t,n,recurDays}=readTaskForm(f);const id=f.dataset.id;
   if(n.recur==='custom'&&!recurDays.length){toast('Pick at least one day for this repeating task.');return}
+  if(!hasChannel(n)){const w=document.getElementById('e-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need');w.scrollIntoView({block:'center',behavior:'smooth'})}buzz([30,40,30]);toast('Pick a channel. Every task belongs to one.');return}
   if((n.at||n.kind==='event')&&!n.due)n.due=today();
   stampStart(n);if(n.recur&&!n.due)n.due=firstDue(n);
   if(n.status==='waiting'&&t.status!=='waiting')n.waitingSince=new Date().toISOString();
@@ -145,7 +150,7 @@ function openShutdown(step=0){const td=today();S.flow={k:'shut',step};const tm=a
   if(step===0&&!left.length)step=S.flow.step=1;
   let body='';
   if(step===0)body=`<h2>Unfinished today</h2><p class="lead">Every item gets a decision. Nothing stays open by accident.</p><div>${sortTasks(left).map(triRow).join('')}</div>`;
-  else if(step===1)body=`<h2>Clear your head</h2><p class="lead">Every open loop, one per line. It goes to the Inbox. Stop carrying it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises…"></textarea></div>`;
+  else if(step===1)body=`<h2>Clear your head</h2><p class="lead">Every open loop, one per line. It goes to the Inbox. Stop carrying it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises… (+work on a line files it there)"></textarea></div><div class="field" id="dump-area-wrap"><span class="lbl">Channel for lines without one</span>${areaSeg('dump-area','',false)}</div>`;
   else{const cands=sortTasks(activeTasks().filter(t=>t.status==='next'&&!isBlocked(t))).slice(0,20);const picked=tasks().filter(t=>t.mustWinOn===tm);
     body=`<h2>Tomorrow's 3 priorities</h2><p class="lead">Decide tonight. Tomorrow you execute. ${picked.length}/3 set.</p><div class="list">${cands.map(t=>`<div class="row"><div class="body"><span style="font-weight:450">${esc(t.title)}</span><div class="meta">${areaOf(t)?`<span><i class="pdot" style="background:${areaVar(areaOf(t))}"></i>${esc(areaOf(t))}</span>`:''}${t.due?`<span class="${dueLabel(t.due).c}">${dueLabel(t.due).t}</span>`:''}</div></div><button class="mini star ${t.mustWinOn===tm?'on':''}" data-act="win-tm" data-id="${t.id}" aria-label="Top 3 tomorrow" style="color:${t.mustWinOn===tm?'var(--orange)':'var(--faint)'}">${ICON.star}</button></div>`).join('')}</div>`}
   sheet(`<div class="sheet" role="dialog" aria-label="Shut down">${dots}${body}<div class="foot">${step?`<button class="btn ghost" data-act="shut-step" data-id="${step-1}">Back</button>`:'<span></span>'}<button class="btn primary" data-act="shut-step" data-id="${step+1}">${step===2?'Close the day':'Next'}</button></div></div>`)}
@@ -159,7 +164,7 @@ function openProcess(){const t=openTasks().filter(x=>x.status==='inbox').sort((a
   if(!t&&!n){closeSheet();toast('<b>Inbox zero.</b> Everything has an owner and a date.');return}
   S.flow={k:'process'};
   if(t)sheet(`<div class="sheet" role="dialog" aria-label="Sort inbox"><div class="kind">${left} left</div><h2>${esc(t.title)}</h2>
-    <div class="field"><span class="lbl">Which area?</span>${areaSeg('pr-area',t.cat||'',true)}</div>
+    <div class="field" id="pr-area-wrap"><span class="lbl">Which channel? · required</span>${areaSeg('pr-area',canonArea(t.cat)||'',false)}</div>
     <div class="field"><span class="lbl">Is it actionable?</span><div class="quick">
       <button type="button" data-act="pr" data-id="${t.id}" data-d="done">${ICON.check}Did it (2 min)</button>
       <button type="button" data-act="pr" data-id="${t.id}" data-d="today">${ICON.today}Today</button>
@@ -177,6 +182,7 @@ function openProcess(){const t=openTasks().filter(x=>x.status==='inbox').sort((a
     <div class="foot"><span style="display:flex;gap:6px"><button class="btn ghost" data-act="close-sheet-btn">Stop</button><button class="btn danger" data-act="pn" data-id="${n.id}" data-d="trash">Delete</button><button class="btn" data-act="pn" data-id="${n.id}" data-d="task">Make task</button></span><button class="btn primary" data-act="pn" data-id="${n.id}" data-d="file">File it</button></div></div>`)}
 function processApply(id,d){const t=S.tasks[id];if(!t)return;const area=segVal('pr-area')||t.cat||null;const td=today();const base={...t,cat:area};
   if(d==='edit'){openTaskSheet(id);return}
+  if(!['trash','note'].includes(d)&&!canonArea(area)&&!t.projectId){const w=document.getElementById('pr-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}toast('Pick a channel first.');return}
   if(d==='trash'){deleteTask(id);toast('Deleted',()=>saveTask(t))}
   else if(d==='done'){saveTask({...base,status:'next'});completeTask(id)}
   else if(d==='today')saveTask({...base,status:'next',due:td,todayOn:td});
@@ -194,7 +200,7 @@ function openProjectSheet(id,pre={}){const isNew=!id;const p=isNew?{name:'',area
     <h2>${isNew?'New project':'Edit project'}</h2>
     <div class="field"><label for="p-name">Name</label><input id="p-name" value="${esc(p.name)}" required placeholder="e.g. Youth camp 2027"></div>
     <div class="field"><label for="p-goal">Done when…</label><input id="p-goal" value="${esc(p.goal||'')}" placeholder="What does finished look like?"></div>
-    <div class="field"><span class="lbl">Area</span>${areaSeg('p-area',p.area,false)}</div>
+    <div class="field"><span class="lbl">Channel</span>${areaSeg('p-area',canonArea(p.area)||p.area,false)}</div>
     <div class="grid2"><div class="field"><label for="p-start">Start</label><input id="p-start" type="date" value="${p.start||(isNew?td:'')}"></div><div class="field"><label for="p-deadline">Deadline</label><input id="p-deadline" type="date" value="${p.deadline||''}"></div></div>
     <div class="field"><span class="lbl">Colour</span>${segHtml('p-color',p.color||'c1',COLORS.map(c=>[c,'',`<i style="background:var(--${c});width:16px;height:16px"></i>`]))}</div>
     ${isNew?`<div class="field"><label for="p-tpl">Start from a plan</label><select id="p-tpl"><option value="">Empty, I'll add steps</option>${TPLS.filter(t=>t.id!=='blank').map(t=>`<option value="${t.id}">${esc(t.name)}: ${esc(t.blurb)}</option>`).join('')}</select><span class="hint">Templates spread phases, steps and milestones between start and deadline. You can drag them on the timeline after.</span></div>`
@@ -243,7 +249,9 @@ function readNote(f){const id=f.dataset.id;const n=id?S.notes[id]:newNoteObj({})
   if(where==='projects')o.projectId=g('n-proj')||null;else if(where==='areas')o.cat=segVal('n-area')||null;else if(where==='resources')o.topic=g('n-topic').trim()||null;
   if(where==='projects'&&!o.projectId||where==='areas'&&!o.cat)o.topic=null;
   return o}
-function noteToTask(id){const n=S.notes[id];if(!n)return;const t=newTask({title:n.title||firstLine(n.body)||'Follow up on note',notes:(n.summary||n.body||'').slice(0,600),projectId:n.projectId||null,cat:noteArea(n)||n.cat||null,status:noteArea(n)||n.projectId?'next':'inbox',noteId:n.id});
+function noteToTask(id){const n=S.notes[id];if(!n)return;
+  if(!noteArea(n)&&!n.projectId){closeSheet();openTaskSheet(null,{title:n.title||firstLine(n.body)||'',notes:(n.summary||n.body||'').slice(0,600),noteId:n.id,status:'next'});toast('Pick a channel for this task.');return}
+  const t=newTask({title:n.title||firstLine(n.body)||'Follow up on note',notes:(n.summary||n.body||'').slice(0,600),projectId:n.projectId||null,cat:noteArea(n)||n.cat||null,status:noteArea(n)||n.projectId?'next':'inbox',noteId:n.id});
   saveTask(t);closeSheet();toast(`Task created: <b>${esc(t.title)}</b>`,()=>deleteTask(t.id));setTimeout(()=>openTaskSheet(t.id),150)}
 
 /* ---------- smaller sheets ---------- */

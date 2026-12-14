@@ -667,6 +667,9 @@ body{background:var(--bg)}
 .quick button.on{color:var(--accent)}
 .quick button.on .ico{fill:color-mix(in srgb,var(--accent) 25%,transparent)}
 
+.need{animation:need .5s}.need .seg{border-radius:14px;box-shadow:0 0 0 2px var(--danger);padding:4px}
+@keyframes need{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
 </style>
 <div class="app"><nav class="side" id="side" aria-label="Main"></nav><main id="main"><div id="view"></div></main></div>
 <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
@@ -770,9 +773,12 @@ const notes=()=>Object.values(S.notes);
 const allProjects=()=>Object.values(S.projects).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 const projects=()=>allProjects().filter(p=>!p.archived);
 const projOf=t=>t&&t.projectId?S.projects[t.projectId]:null;
-const areaOfProject=p=>p&&areaNames().includes(p.area)?p.area:null;
-const areaOf=t=>areaOfProject(projOf(t))||(areaNames().includes(t.cat)?t.cat:null);
-const noteArea=n=>areaOfProject(n.projectId&&S.projects[n.projectId])||(areaNames().includes(n.cat)?n.cat:null);
+// channel names match case-insensitively, so "work" written by Duet still lands in Work
+const canonArea=n=>{if(!n)return null;const w=String(n).trim().toLowerCase();return areaNames().find(a=>a.toLowerCase()===w)||null};
+const areaOfProject=p=>p?canonArea(p.area):null;
+const areaOf=t=>areaOfProject(projOf(t))||canonArea(t.cat);
+const noteArea=n=>areaOfProject(n.projectId&&S.projects[n.projectId])||canonArea(n.cat);
+const hasChannel=o=>!!(canonArea(o.cat)||(o.projectId&&S.projects[o.projectId])||(o.newProject&&canonArea(o.cat)));
 // a main task with open sub-tasks is a container: its sub-tasks are what you act on
 const openTasks=()=>{const all=tasks(),par=new Set();all.forEach(t=>{if(t.parentId&&t.status!=='done')par.add(t.parentId)});return all.filter(t=>t.title&&t.status!=='done'&&!par.has(t.id))};
 const activeTasks=()=>openTasks().filter(t=>t.status!=='inbox'&&t.status!=='someday');
@@ -1221,7 +1227,7 @@ function dcBefore(){const g=document.getElementById('dcs');if(g)dcScroll[g.datas
 function dcAfter(){const g=document.getElementById('dcs');if(!g)return;const s=dcScroll[g.dataset.key];g.scrollLeft=s!=null?s:Math.max(0,+g.dataset.now-g.clientWidth*0.3);dcScroll[g.dataset.key]=g.scrollLeft}
 
 /* ================= views ================= */
-const TABS=[['today','Command',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Areas',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
+const TABS=[['today','Command',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Channels',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
 const TABOF=v=>({upcoming:'today',review:'today',settings:'today',area:'areas',project:'areas',timeline:'areas'})[v]||v;
 const inboxCount=()=>openTasks().filter(t=>t.status==='inbox').length+notes().filter(n=>noteBucket(n)==='inbox').length;
 
@@ -1256,7 +1262,7 @@ function shellHtml(){const v=S.view,tab=TABOF(v);const ib=inboxCount();const lat
     <button class="btn primary cap" data-act="capture">${ICON.plus}Capture <span class="kbd" style="color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.35)">N</span></button>
     ${nav('today','Command',ICON.today,late,late>0)}${nav('upcoming','Upcoming',ICON.cal)}${nav('inbox','Inbox',ICON.inbox,ib,ib>0)}
     ${nav('timeline','Timeline',ICON.gantt)}${nav('brain','Second brain',ICON.brain,notes().filter(n=>!n.archived).length||'')}${nav('money','Money',ICON.rupee,moneyTodo().length||'',moneyTodo().length>0)}${nav('review','Weekly review',ICON.review,reviewDue()?'Due':'',reviewDue())}
-    <div class="side-h">Areas <button data-go="areas" aria-label="All areas">${ICON.areas}</button></div>
+    <div class="side-h">Channels <button data-go="areas" aria-label="All channels">${ICON.areas}</button></div>
     ${areas().map(a=>{const n=openTasks().filter(t=>areaOf(t)===a.n&&t.status!=='someday').length;return `<button class="nav" data-go="area" data-arg="${esc(a.n)}" aria-current="${S.view==='area'&&S.arg===a.n?'page':'false'}"><i class="dot" style="background:var(${a.c})"></i>${esc(a.n)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}
     <div class="grow"></div>${nav('settings','Settings',ICON.gear)}<div style="padding:8px 10px">${syncChip()}</div>`;
   const tabs=TABS.map(([k,l,ic])=>k==='plus'?`<button class="tab plus" data-act="capture" aria-label="Capture"><span class="pl">${ic}</span>${l}</button>`
@@ -1327,12 +1333,12 @@ function viewInbox(){const ts=openTasks().filter(t=>t.status==='inbox').sort((a,
   const ns=notes().filter(n=>noteBucket(n)==='inbox').sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''));
   const n=ts.length+ns.length;
   return `${head('Inbox',n?`${plural(n,'item')} to sort`:'Everything has a home',n?`<button class="btn sm primary" data-act="process">Sort one by one</button>`:'')}
-    <div class="addline">${ICON.plus}<form data-form="inbox-add" style="flex:1;display:flex"><input id="ib-in" placeholder="Capture anything… (Enter to save)" autocomplete="off" aria-label="Capture to inbox"></form></div>
+    <div class="addline">${ICON.plus}<form data-form="inbox-add" style="flex:1;display:flex"><input id="ib-in" placeholder="Task +channel, e.g. Call Raj fri +work" autocomplete="off" aria-label="Capture to inbox"></form></div>
     ${!n?`<div class="empty-note calm"><b>Inbox zero.</b><br>Capture anything the moment it shows up, with the + button. Sort it here later, in one sitting.</div>`:''}
-    ${ts.length?`<section><div class="sec-head"><h2>Tasks</h2><span class="sub">Tap an area to file it</span></div><div class="list">${ts.map(t=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
+    ${ts.length?`<section><div class="sec-head"><h2 style="color:var(--danger)">Tasks without a channel</h2><span class="sub">Tap one to file it</span></div><div class="list">${ts.map(t=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
       <button class="check" data-act="done" data-id="${t.id}" aria-label="Complete">${ICON.check}</button><div class="body"><button class="title" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><div class="meta"><span>${ago(t.createdAt)}</span>${t.due?`<span>${ICON.cal}${dueLabel(t.due).t}</span>`:''}</div></div>
       <button class="mini" data-act="del" data-id="${t.id}" aria-label="Delete">${ICON.trash}</button></div>${fileChips('t',t.id)}</div>`).join('')}</div></section>`:''}
-    ${ns.length?`<section><div class="sec-head"><h2>Notes</h2><span class="sub">Tap an area to file it</span></div><div class="list">${ns.map(x=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
+    ${ns.length?`<section><div class="sec-head"><h2>Notes</h2><span class="sub">Tap a channel to file it</span></div><div class="list">${ns.map(x=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
       <span style="color:var(--muted);padding-top:2px">${ICON.note}</span><div class="body"><button class="title" data-act="open-note" data-id="${x.id}">${esc(x.title||firstLine(x.body)||'Untitled note')}</button><div class="meta"><span>${ago(x.createdAt)}</span><span>${esc(kindLabel(x.kind))}</span></div></div></div>${fileChips('n',x.id)}</div>`).join('')}</div></section>`:''}
     <div class="hint" style="padding:0 6px">Tip: when you capture, type <code>+work</code> to file it straight away, <code>#project</code> for a project, a day like <code>fri</code> or <code>3pm</code> to schedule it, and <code>@waiting</code> if someone else has the ball.</div>`}
 
@@ -1342,16 +1348,16 @@ function areaStats(n){const td=today();const open=openTasks().filter(t=>areaOf(t
   const next=sortTasks(act.filter(t=>t.status==='next'&&!isBlocked(t)))[0];const ideas=open.filter(t=>t.status==='someday').length;
   const nts=notes().filter(x=>!x.archived&&noteArea(x)===n).length;
   return{open,act,ps,late,next,ideas,nts}}
-function viewAreas(){const seg=`<div class="segtabs"><button aria-pressed="true">Areas</button><button data-go="timeline" aria-pressed="false">Timeline</button></div>`;
+function viewAreas(){const seg=`<div class="segtabs"><button aria-pressed="true">Channels</button><button data-go="timeline" aria-pressed="false">Timeline</button></div>`;
   const loose=projects().filter(p=>!areaOfProject(p));
-  return `${head('Areas','Every compartment of your life',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
+  return `${head('Channels','Every task lives in one',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
     <div class="agrid">${areas().map(a=>{const s=areaStats(a.n);return `<button class="acard" data-go="area" data-arg="${esc(a.n)}" style="--ac:var(${a.c})">
       <span class="an"><i></i>${esc(a.n)}</span>
       <span class="nums"><span><b>${s.act.length}</b> open</span>${s.ps.length?`<span><b>${s.ps.length}</b> proj</span>`:''}${s.late?`<span class="late"><b>${s.late}</b> late</span>`:''}${isIdeas(a.n)?`<span><b>${s.ideas}</b> ideas</span>`:''}</span>
       ${isIdeas(a.n)?`<span class="nx"><small>Incubating</small>${s.ideas?plural(s.ideas,'idea'):'Nothing yet'}</span>`:s.next?`<span class="nx"><small>Next</small>${esc(s.next.title)}</span>`:`<span class="nx ${s.act.length?'none':''}" ${s.act.length?'':'style="color:var(--muted)"'}><small>Next</small>${s.act.length?'No next action. Fix it.':'Nothing open'}</span>`}
     </button>`}).join('')}</div>
-    ${loose.length?`<section><div class="sec-head"><h2>Projects with no area</h2></div>${loose.map(projCard).join('')}</section>`:''}
-    <div class="hint" style="padding:0 6px">Areas are the ongoing parts of your life. Projects inside them have an end. Notes live in your second brain, filed the same way.</div>`}
+    ${loose.length?`<section><div class="sec-head"><h2>Projects with no channel</h2></div>${loose.map(projCard).join('')}</section>`:''}
+    <div class="hint" style="padding:0 6px">Channels match your Claude Duet channels. Every task belongs to one. Projects inside them have an end.</div>`}
 function projCard(p){const i=projectInfo(p);const c=pcolor(p);
   return `<button class="pcard" data-act="open-project" data-id="${p.id}" style="--ac:${c}">
     <span class="pt"><b>${esc(p.name)}</b><span class="health ${i.health}">${HEALTH[i.health]}</span></span>
@@ -1364,7 +1370,7 @@ function viewArea(n){if(!areaNames().includes(n))return viewAreas();const a=area
   const nts=notes().filter(x=>!x.archived&&noteArea(x)===n).sort(byUpdated).slice(0,6);
   const rad=radar(n).filter(r=>r.k!=='quiet');
   const doneWk=tasks().filter(t=>t.status==='done'&&areaOf(t)===n&&isoDay(t.doneAt)>=weekStart()).length;
-  return `<div><button class="crumb" data-go="areas">${ICON.left}Areas</button></div>
+  return `<div><button class="crumb" data-go="areas">${ICON.left}Channels</button></div>
     ${head(`<span style="display:inline-flex;gap:10px;align-items:center"><i style="width:14px;height:14px;border-radius:5px;background:var(${a.c})"></i>${esc(n)}</span>`,`${s.act.length} open · ${doneWk} done this week`,`<button class="btn sm" data-act="capture" data-area="${esc(n)}">${ICON.plus}Add</button>`)}
     ${rad.length?`<div class="radar">${rad.map(alertHtml).join('')}</div>`:''}
     ${isIdeas(n)?'':`<section><div class="sec-head"><h2>Projects</h2><button class="btn sm" data-act="new-project" data-area="${esc(n)}">${ICON.plus}New</button></div>
@@ -1386,7 +1392,7 @@ function viewProject(id){const p=S.projects[id];if(!p)return viewAreas();const i
   if(mode==='board')body=boardHtml(p,i);
   else if(mode==='timeline')body=timelineSection([p],true);
   else body=projectList(p,i);
-  return `<div><button class="crumb" data-go="${a?'area':'areas'}" ${a?`data-arg="${esc(a)}"`:''}>${ICON.left}${esc(a||'Areas')}</button></div>
+  return `<div><button class="crumb" data-go="${a?'area':'areas'}" ${a?`data-arg="${esc(a)}"`:''}>${ICON.left}${esc(a||'Channels')}</button></div>
     <div class="phead" style="--ac:${pcolor(p)}">
       ${head(esc(p.name),`${a?esc(a)+' · ':''}<span class="health ${i.health}">${HEALTH[i.health]}</span>`,`<button class="icon-btn" data-act="edit-project" data-id="${p.id}" aria-label="Edit project">${ICON.edit}</button>`)}
       ${p.goal?`<div style="font-size:15px;color:var(--muted);padding:0 2px"><b style="color:var(--ink)">Done when:</b> ${esc(p.goal)}</div>`:''}
@@ -1415,7 +1421,7 @@ function boardHtml(p,i){const col=t=>t.status==='done'?'done':t.status==='waitin
       <div class="bmove">${cols.filter(c=>c[0]!==k).map(c=>`<button data-act="bmove" data-id="${t.id}" data-to="${c[0]}">→ ${c[1]}</button>`).join('')}</div></div>`).join('')}</div>`}).join('')}</div>`}
 
 /* ---------- Timeline (all projects) ---------- */
-function viewTimeline(){const seg=`<div class="segtabs"><button data-go="areas" aria-pressed="false">Areas</button><button aria-pressed="true">Timeline</button></div>`;
+function viewTimeline(){const seg=`<div class="segtabs"><button data-go="areas" aria-pressed="false">Channels</button><button aria-pressed="true">Timeline</button></div>`;
   const fa=S.sub.tlArea||'';const list=projects().filter(p=>!fa||areaOfProject(p)===fa).sort((a,b)=>(projectInfo(a).start||'9999').localeCompare(projectInfo(b).start||'9999'));
   const used=[...new Set(projects().map(areaOfProject).filter(Boolean))];
   return `${head('Timeline','All projects',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
@@ -1479,11 +1485,11 @@ function viewReview(){const ws=weekStart();const ck=S.meta.rcheck?.week===ws?S.m
 /* ---------- Settings ---------- */
 function viewSettings(){const rates=S.meta.playRates||PLAY;const theme=S.meta.theme||'auto';
   return `${head('Settings','')}
-    <section><div class="sec-head"><h2>Areas</h2><span class="sub">Your compartments</span></div>
+    <section><div class="sec-head"><h2>Channels</h2><span class="sub">Same names as your Duet channels</span></div>
       <div class="list">${areas().map((a,i)=>`<div class="arow"><button class="adot" style="background:var(${a.c})" data-act="area-color" data-id="${esc(a.n)}" aria-label="Change colour"></button><span class="name">${esc(a.n)}<small>${openTasks().filter(t=>areaOf(t)===a.n).length} open · ${projects().filter(p=>p.area===a.n).length} projects</small></span>
         <button class="mini" data-act="area-up" data-id="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="mini" data-act="area-rename" data-id="${esc(a.n)}" aria-label="Rename ${esc(a.n)}">${ICON.edit}</button><button class="mini" data-act="area-del" data-id="${esc(a.n)}" aria-label="Remove ${esc(a.n)}">${ICON.trash}</button></div>`).join('')}</div>
-      <form class="aadd" data-form="area-add" autocomplete="off"><input id="aa-name" maxlength="24" placeholder="New area, e.g. Family" aria-label="New area"><button class="btn primary" type="submit">Add</button></form>
-      <div class="hint" style="padding:0 6px">Projects keep their area when you rename one. Removing an area keeps its tasks; they show with no area until you file them again.</div></section>
+      <form class="aadd" data-form="area-add" autocomplete="off"><input id="aa-name" maxlength="24" placeholder="New channel, e.g. Family" aria-label="New channel"><button class="btn primary" type="submit">Add</button></form>
+      <div class="hint" style="padding:0 6px">Renaming a channel moves its tasks and projects with it. If you rename or add one, update Duet's channel list too.</div></section>
     <section><div class="sec-head"><h2>Play time</h2><span class="sub">Earned by finishing tasks</span></div>
       <div class="card"><div class="grid3">${['S','M','L'].map(z=>`<div class="field"><label for="pr-${z}">${SIZE[z]} task</label><input id="pr-${z}" type="number" min="0" max="120" value="${rates[z]}" data-rate="${z}"></div>`).join('')}</div><div class="hint">Minutes earned per task. Top 3 tasks earn 5 more. Spend them on social media or games, guilt-free.</div></div></section>
     <section><div class="sec-head"><h2>App</h2></div><div class="list">
@@ -1493,7 +1499,7 @@ function viewSettings(){const rates=S.meta.playRates||PLAY;const theme=S.meta.th
     </div></section>
     ${typeof moneySettingsHtml==='function'?moneySettingsHtml():''}
     <section><div class="sec-head"><h2>Quick capture syntax</h2></div><div class="card" style="font-size:14.5px;line-height:1.7;gap:4px">
-      <div><code>+ministry</code> file in an area · <code>#highshear</code> add to a project</div>
+      <div><code>+ministry</code> channel (required) · <code>#highshear</code> add to a project</div>
       <div><code>fri</code> <code>tomorrow</code> <code>jan 12</code> <code>in 3 days</code> due date · <code>3pm</code> <code>at 9</code> time slot · <code>30m</code> duration</div>
       <div><code>!1</code> high priority · <code>*L</code> large · <code>@waiting</code> someone else has it · <code>@someday</code> park it</div>
       <div><code>every mon wed</code> <code>daily</code> <code>monthly</code> repeat · One line per task in a brain dump</div></div></section>
@@ -1517,9 +1523,9 @@ function openCapture(pre={}){S.cap={mode:pre.mode||'task',area:pre.area||'',proj
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Capture</h2><div class="segtabs" style="width:170px"><button type="button" data-act="cap-mode" data-id="task" aria-pressed="${S.cap.mode==='task'}">Task</button><button type="button" data-act="cap-mode" data-id="note" aria-pressed="${S.cap.mode==='note'}">Note</button></div></div>
     <div class="field"><textarea id="cap-text" rows="4" placeholder="${S.cap.mode==='task'?'One task per line. Get it all out of your head.\ne.g. Call Raj about the mixer fri 3pm +work':'Anything worth keeping: an idea, a thought, a link, a quote…'}" aria-label="What's on your mind">${esc(pre.text||'')}</textarea></div>
     <div id="cap-prev" class="preview"></div>
-    <div class="field"><span class="lbl">File in</span>${areaSeg('cap-area',S.cap.area)}</div>
+    <div class="field" id="cap-area-wrap"><span class="lbl">Channel${S.cap.mode==='task'?' · required':''}</span>${areaSeg('cap-area',S.cap.area,S.cap.mode!=='task')}</div>
     ${S.cap.project?`<input type="hidden" id="cap-proj" value="${S.cap.project}"><div class="hint">Adding to <b>${esc(S.projects[S.cap.project]?.name||'')}</b></div>`:''}
-    <div class="foot"><span class="hint">No area? It waits in your Inbox. <span class="kbd">⌘</span>+<span class="kbd">Enter</span> saves.</span><button class="btn primary" type="submit">Save</button></div></form>`);
+    <div class="foot"><span class="hint">${S.cap.mode==='task'?'Every task needs a channel. Pick one, or type <code>+work</code> on a line.':'No channel? It waits in your brain inbox.'}</span><button class="btn primary" type="submit">Save</button></div></form>`);
   const ta=document.getElementById('cap-text');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);capPreview()}
 function capPreview(){const el=document.getElementById('cap-prev');if(!el)return;const v=document.getElementById('cap-text').value;const area=segVal('cap-area');
   if(S.cap.mode!=='task'){el.innerHTML=v.trim()?`<div>→ Note${area?` in <b>${esc(area)}</b>`:' in your brain inbox'}</div>`:'';return}
@@ -1532,9 +1538,13 @@ function saveCapture(){const v=document.getElementById('cap-text').value.trim();
     const url=(v.match(/https?:\/\/\S+/)||[])[0]||'';
     const n=saveNote(newNoteObj({title,body:lines.join('\n').trim(),cat:area||null,projectId:pid||null,kind:url&&v.trim()===url?'link':'note',url}));closeSheet();
     toast(`Saved to ${area?esc(area):'your brain inbox'}`,()=>deleteNote(n.id));return}
-  const made=v.split('\n').map(x=>x.trim()).filter(Boolean).map(l=>addFromText(l,{cat:area,projectId:pid})).filter(Boolean);closeSheet();
-  const ib=made.filter(t=>t.status==='inbox').length;
-  toast(made.length===1?`${ib?'Captured to Inbox':'Added'}: <b>${esc(made[0].title)}</b>${made[0].due?' · '+dueLabel(made[0].due).t:''}`:`<b>${made.length} tasks</b> captured${ib?`, ${ib} in your Inbox`:''}`,()=>made.forEach(t=>deleteTask(t.id)))}
+  const lines=v.split('\n').map(x=>x.trim()).filter(Boolean);
+  const missing=lines.filter(l=>!hasChannel(parseQuick(l,{cat:area,projectId:pid})));
+  if(missing.length){const w=document.getElementById('cap-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}buzz([30,40,30]);
+    toast(missing.length===lines.length?'Pick a channel first. Every task belongs to one.':`Pick a channel for: <b>${esc(missing[0])}</b>${missing.length>1?` and ${missing.length-1} more`:''}`);return}
+  const made=lines.map(l=>addFromText(l,{cat:area,projectId:pid})).filter(Boolean);closeSheet();
+  const ib=0;
+  toast(made.length===1?`Added to <b>${esc(areaOf(made[0])||'')}</b>: ${esc(made[0].title)}${made[0].due?' · '+dueLabel(made[0].due).t:''}`:`<b>${made.length} tasks</b> filed`,()=>made.forEach(t=>deleteTask(t.id)))}
 
 /* ---------- task editor ---------- */
 function openTaskSheet(id,preset={}){const isNew=!id;const t=isNew?{title:'',status:'next',priority:3,size:'M',...preset}:S.tasks[id];if(!t)return;delArmed=null;
@@ -1545,7 +1555,7 @@ function openTaskSheet(id,preset={}){const isNew=!id;const t=isNew?{title:'',sta
     <div class="field ttl"><textarea id="e-title" rows="${Math.min(3,Math.ceil((t.title||'').length/30)||1)}" placeholder="What needs doing?" required aria-label="Title" style="font:650 20px var(--f-display);background:none;padding:4px 2px;min-height:0;resize:none;letter-spacing:-.015em">${esc(t.title)}</textarea></div>
     ${isNew?'':`<div class="quick">${q('qs-today',ICON.today,'Today',t.due===td||t.todayOn===td)}${q('qs-tomorrow',ICON.arrow,'Tomorrow',t.due===addDays(td,1))}${q('qs-nextweek',ICON.cal,'Next week')}${q('win',ICON.star,t.mustWinOn===td?'In top 3':'Top 3',t.mustWinOn===td)}${q('start',ICON.bolt,'Start 2 min')}${q('qs-someday',ICON.moon,'Someday',t.status==='someday')}</div>`}
     <div class="field"><label for="e-notes">Notes and next step</label><textarea id="e-notes" rows="3" placeholder="What does done look like? What is the first physical step?">${esc(t.notes||'')}</textarea></div>
-    <div class="field"><span class="lbl">Area</span>${areaSeg('e-area',a)}</div>
+    <div class="field" id="e-area-wrap"><span class="lbl">Channel · required</span>${areaSeg('e-area',canonArea(a)||'',false)}</div>
     <div class="grid2"><div class="field"><label for="e-project">Project</label><select id="e-project">${projOptions(t.projectId,'')}</select></div>
       <div class="field"><label for="e-status">Status</label><select id="e-status">${[['inbox','Inbox'],['next','Next action'],['waiting','Waiting for'],['someday','Someday / idea'],['done','Done']].map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
     <div class="grid2"><div class="field"><label for="e-due">Due</label><input id="e-due" type="date" value="${t.due||''}"></div><div class="field"><label for="e-time">Time slot</label><input id="e-time" type="time" value="${t.at||''}"></div></div>
@@ -1579,6 +1589,7 @@ function readTaskForm(f){const id=f.dataset.id;const t=id?S.tasks[id]:newTask({}
   return{t,n,recurDays}}
 function submitTask(f){const {t,n,recurDays}=readTaskForm(f);const id=f.dataset.id;
   if(n.recur==='custom'&&!recurDays.length){toast('Pick at least one day for this repeating task.');return}
+  if(!hasChannel(n)){const w=document.getElementById('e-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need');w.scrollIntoView({block:'center',behavior:'smooth'})}buzz([30,40,30]);toast('Pick a channel. Every task belongs to one.');return}
   if((n.at||n.kind==='event')&&!n.due)n.due=today();
   stampStart(n);if(n.recur&&!n.due)n.due=firstDue(n);
   if(n.status==='waiting'&&t.status!=='waiting')n.waitingSince=new Date().toISOString();
@@ -1649,7 +1660,7 @@ function openShutdown(step=0){const td=today();S.flow={k:'shut',step};const tm=a
   if(step===0&&!left.length)step=S.flow.step=1;
   let body='';
   if(step===0)body=`<h2>Unfinished today</h2><p class="lead">Every item gets a decision. Nothing stays open by accident.</p><div>${sortTasks(left).map(triRow).join('')}</div>`;
-  else if(step===1)body=`<h2>Clear your head</h2><p class="lead">Every open loop, one per line. It goes to the Inbox. Stop carrying it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises…"></textarea></div>`;
+  else if(step===1)body=`<h2>Clear your head</h2><p class="lead">Every open loop, one per line. It goes to the Inbox. Stop carrying it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises… (+work on a line files it there)"></textarea></div><div class="field" id="dump-area-wrap"><span class="lbl">Channel for lines without one</span>${areaSeg('dump-area','',false)}</div>`;
   else{const cands=sortTasks(activeTasks().filter(t=>t.status==='next'&&!isBlocked(t))).slice(0,20);const picked=tasks().filter(t=>t.mustWinOn===tm);
     body=`<h2>Tomorrow's 3 priorities</h2><p class="lead">Decide tonight. Tomorrow you execute. ${picked.length}/3 set.</p><div class="list">${cands.map(t=>`<div class="row"><div class="body"><span style="font-weight:450">${esc(t.title)}</span><div class="meta">${areaOf(t)?`<span><i class="pdot" style="background:${areaVar(areaOf(t))}"></i>${esc(areaOf(t))}</span>`:''}${t.due?`<span class="${dueLabel(t.due).c}">${dueLabel(t.due).t}</span>`:''}</div></div><button class="mini star ${t.mustWinOn===tm?'on':''}" data-act="win-tm" data-id="${t.id}" aria-label="Top 3 tomorrow" style="color:${t.mustWinOn===tm?'var(--orange)':'var(--faint)'}">${ICON.star}</button></div>`).join('')}</div>`}
   sheet(`<div class="sheet" role="dialog" aria-label="Shut down">${dots}${body}<div class="foot">${step?`<button class="btn ghost" data-act="shut-step" data-id="${step-1}">Back</button>`:'<span></span>'}<button class="btn primary" data-act="shut-step" data-id="${step+1}">${step===2?'Close the day':'Next'}</button></div></div>`)}
@@ -1663,7 +1674,7 @@ function openProcess(){const t=openTasks().filter(x=>x.status==='inbox').sort((a
   if(!t&&!n){closeSheet();toast('<b>Inbox zero.</b> Everything has an owner and a date.');return}
   S.flow={k:'process'};
   if(t)sheet(`<div class="sheet" role="dialog" aria-label="Sort inbox"><div class="kind">${left} left</div><h2>${esc(t.title)}</h2>
-    <div class="field"><span class="lbl">Which area?</span>${areaSeg('pr-area',t.cat||'',true)}</div>
+    <div class="field" id="pr-area-wrap"><span class="lbl">Which channel? · required</span>${areaSeg('pr-area',canonArea(t.cat)||'',false)}</div>
     <div class="field"><span class="lbl">Is it actionable?</span><div class="quick">
       <button type="button" data-act="pr" data-id="${t.id}" data-d="done">${ICON.check}Did it (2 min)</button>
       <button type="button" data-act="pr" data-id="${t.id}" data-d="today">${ICON.today}Today</button>
@@ -1681,6 +1692,7 @@ function openProcess(){const t=openTasks().filter(x=>x.status==='inbox').sort((a
     <div class="foot"><span style="display:flex;gap:6px"><button class="btn ghost" data-act="close-sheet-btn">Stop</button><button class="btn danger" data-act="pn" data-id="${n.id}" data-d="trash">Delete</button><button class="btn" data-act="pn" data-id="${n.id}" data-d="task">Make task</button></span><button class="btn primary" data-act="pn" data-id="${n.id}" data-d="file">File it</button></div></div>`)}
 function processApply(id,d){const t=S.tasks[id];if(!t)return;const area=segVal('pr-area')||t.cat||null;const td=today();const base={...t,cat:area};
   if(d==='edit'){openTaskSheet(id);return}
+  if(!['trash','note'].includes(d)&&!canonArea(area)&&!t.projectId){const w=document.getElementById('pr-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}toast('Pick a channel first.');return}
   if(d==='trash'){deleteTask(id);toast('Deleted',()=>saveTask(t))}
   else if(d==='done'){saveTask({...base,status:'next'});completeTask(id)}
   else if(d==='today')saveTask({...base,status:'next',due:td,todayOn:td});
@@ -1698,7 +1710,7 @@ function openProjectSheet(id,pre={}){const isNew=!id;const p=isNew?{name:'',area
     <h2>${isNew?'New project':'Edit project'}</h2>
     <div class="field"><label for="p-name">Name</label><input id="p-name" value="${esc(p.name)}" required placeholder="e.g. Youth camp 2027"></div>
     <div class="field"><label for="p-goal">Done when…</label><input id="p-goal" value="${esc(p.goal||'')}" placeholder="What does finished look like?"></div>
-    <div class="field"><span class="lbl">Area</span>${areaSeg('p-area',p.area,false)}</div>
+    <div class="field"><span class="lbl">Channel</span>${areaSeg('p-area',canonArea(p.area)||p.area,false)}</div>
     <div class="grid2"><div class="field"><label for="p-start">Start</label><input id="p-start" type="date" value="${p.start||(isNew?td:'')}"></div><div class="field"><label for="p-deadline">Deadline</label><input id="p-deadline" type="date" value="${p.deadline||''}"></div></div>
     <div class="field"><span class="lbl">Colour</span>${segHtml('p-color',p.color||'c1',COLORS.map(c=>[c,'',`<i style="background:var(--${c});width:16px;height:16px"></i>`]))}</div>
     ${isNew?`<div class="field"><label for="p-tpl">Start from a plan</label><select id="p-tpl"><option value="">Empty, I'll add steps</option>${TPLS.filter(t=>t.id!=='blank').map(t=>`<option value="${t.id}">${esc(t.name)}: ${esc(t.blurb)}</option>`).join('')}</select><span class="hint">Templates spread phases, steps and milestones between start and deadline. You can drag them on the timeline after.</span></div>`
@@ -1747,7 +1759,9 @@ function readNote(f){const id=f.dataset.id;const n=id?S.notes[id]:newNoteObj({})
   if(where==='projects')o.projectId=g('n-proj')||null;else if(where==='areas')o.cat=segVal('n-area')||null;else if(where==='resources')o.topic=g('n-topic').trim()||null;
   if(where==='projects'&&!o.projectId||where==='areas'&&!o.cat)o.topic=null;
   return o}
-function noteToTask(id){const n=S.notes[id];if(!n)return;const t=newTask({title:n.title||firstLine(n.body)||'Follow up on note',notes:(n.summary||n.body||'').slice(0,600),projectId:n.projectId||null,cat:noteArea(n)||n.cat||null,status:noteArea(n)||n.projectId?'next':'inbox',noteId:n.id});
+function noteToTask(id){const n=S.notes[id];if(!n)return;
+  if(!noteArea(n)&&!n.projectId){closeSheet();openTaskSheet(null,{title:n.title||firstLine(n.body)||'',notes:(n.summary||n.body||'').slice(0,600),noteId:n.id,status:'next'});toast('Pick a channel for this task.');return}
+  const t=newTask({title:n.title||firstLine(n.body)||'Follow up on note',notes:(n.summary||n.body||'').slice(0,600),projectId:n.projectId||null,cat:noteArea(n)||n.cat||null,status:noteArea(n)||n.projectId?'next':'inbox',noteId:n.id});
   saveTask(t);closeSheet();toast(`Task created: <b>${esc(t.title)}</b>`,()=>deleteTask(t.id));setTimeout(()=>openTaskSheet(t.id),150)}
 
 /* ---------- smaller sheets ---------- */
@@ -2138,7 +2152,9 @@ document.addEventListener('click',e=>{
     case 'open-plan':openPlan(0);return;
     case 'plan-step':{const n=+id;if(n>2){finishPlan();return}openPlan(n);return}
     case 'open-shutdown':openShutdown(0);return;
-    case 'shut-step':{const n=+id;if(S.flow?.step===1&&n===2){const v=document.getElementById('dump')?.value||'';const made=v.split('\n').map(x=>x.trim()).filter(Boolean).map(l=>addFromText(l));if(made.length)toast(`${plural(made.length,'item')} safe in your Inbox`)}
+    case 'shut-step':{const n=+id;if(S.flow?.step===1&&n===2){const v=document.getElementById('dump')?.value||'';const da=segVal('dump-area');const lines=v.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(lines.some(l=>!hasChannel(parseQuick(l,{cat:da})))){const w=document.getElementById('dump-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}toast('Pick a channel for these, or add +channel to each line.');return}
+      const made=lines.map(l=>addFromText(l,{cat:da}));if(made.length)toast(`${plural(made.length,'item')} filed`)}
       if(n>2){finishShutdown();return}openShutdown(n);return}
     case 'layout':{const n=autoLayout();toast(n?`Fitted ${plural(n,'task')} into free time slots. They show in your calendar.`:'Your day already fits.');if(S.flow?.k==='plan')setTimeout(()=>openPlan(2),50);return}
     case 'process':openProcess();return;
@@ -2149,7 +2165,7 @@ document.addEventListener('click',e=>{
       else{const area=segVal('pn-area');const pid=document.getElementById('pn-proj').value;const topic=document.getElementById('pn-topic').value.trim();
         if(!area&&!pid&&!topic){toast('Pick an area, a project or a topic.');return}saveNote({...n,cat:pid?null:area||null,projectId:pid||null,topic:!area&&!pid?topic:null})}
       setTimeout(openProcess,120);return}
-    case 'file':{const area=el.dataset.area;if(el.dataset.kind==='t'){const t=S.tasks[id];saveTask({...t,cat:area,status:isIdeas(area)?'someday':'next'});toast(`Filed to <b>${esc(area)}</b>`,()=>saveTask(t))}
+    case 'file':{const area=el.dataset.area;if(el.dataset.kind==='t'){const t=S.tasks[id];saveTask({...t,cat:area,projectId:t.projectId&&areaOfProject(S.projects[t.projectId])===area?t.projectId:null,status:isIdeas(area)?'someday':'next'});toast(`Filed to <b>${esc(area)}</b>`,()=>saveTask(t))}
       else{const n=S.notes[id];saveNote({...n,cat:area});toast(`Note filed to <b>${esc(area)}</b>`,()=>saveNote(n))}return}
     case 'to-note':{const t=S.tasks[id];const n=saveNote(newNoteObj({title:t.title,body:t.notes||''}));deleteTask(id);toast('Kept as a note',()=>{deleteNote(n.id);saveTask(t)});return}
     case 'note-task':noteToTask(id);return;
@@ -2240,6 +2256,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const
   if(k==='project'){submitProject(f);return}
   if(k==='note'){const n=readNote(f);if(!n.title&&!n.body.trim()&&!n.summary){closeSheet();return}saveNote(n);S.sub.noteEdit=null;closeSheet();toast(f.dataset.id?'Note saved':'Note saved to your second brain');return}
   if(k==='quick-add'||k==='inbox-add'){const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;
+    if(!hasChannel(parseQuick(v,{cat:f.dataset.area||'',projectId:f.dataset.project||''}))){toast('Add a channel: end the line with +work, +ministry, +logia…');buzz([30,40,30]);return}
     const t=addFromText(v,{cat:f.dataset.area||'',projectId:f.dataset.project||''});if(t&&f.dataset.phase)saveTask({...t,phaseId:f.dataset.phase});
     inp.value='';const sel=f.dataset.project?`[data-form="quick-add"][data-project="${f.dataset.project}"][data-phase="${f.dataset.phase||''}"] input`:k==='inbox-add'?'#ib-in':`[data-form="quick-add"][data-area="${CSS.escape(f.dataset.area||'')}"] input`;
     setTimeout(()=>document.querySelector(sel)?.focus(),40);if(t)toast(`Added <b>${esc(t.title)}</b>${t.due?' · '+dueLabel(t.due).t:''}`,()=>deleteTask(t.id));return}

@@ -1,5 +1,5 @@
 /* ================= views ================= */
-const TABS=[['today','Command',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Areas',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
+const TABS=[['today','Command',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Channels',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
 const TABOF=v=>({upcoming:'today',review:'today',settings:'today',area:'areas',project:'areas',timeline:'areas'})[v]||v;
 const inboxCount=()=>openTasks().filter(t=>t.status==='inbox').length+notes().filter(n=>noteBucket(n)==='inbox').length;
 
@@ -34,7 +34,7 @@ function shellHtml(){const v=S.view,tab=TABOF(v);const ib=inboxCount();const lat
     <button class="btn primary cap" data-act="capture">${ICON.plus}Capture <span class="kbd" style="color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.35)">N</span></button>
     ${nav('today','Command',ICON.today,late,late>0)}${nav('upcoming','Upcoming',ICON.cal)}${nav('inbox','Inbox',ICON.inbox,ib,ib>0)}
     ${nav('timeline','Timeline',ICON.gantt)}${nav('brain','Second brain',ICON.brain,notes().filter(n=>!n.archived).length||'')}${nav('money','Money',ICON.rupee,moneyTodo().length||'',moneyTodo().length>0)}${nav('review','Weekly review',ICON.review,reviewDue()?'Due':'',reviewDue())}
-    <div class="side-h">Areas <button data-go="areas" aria-label="All areas">${ICON.areas}</button></div>
+    <div class="side-h">Channels <button data-go="areas" aria-label="All channels">${ICON.areas}</button></div>
     ${areas().map(a=>{const n=openTasks().filter(t=>areaOf(t)===a.n&&t.status!=='someday').length;return `<button class="nav" data-go="area" data-arg="${esc(a.n)}" aria-current="${S.view==='area'&&S.arg===a.n?'page':'false'}"><i class="dot" style="background:var(${a.c})"></i>${esc(a.n)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}
     <div class="grow"></div>${nav('settings','Settings',ICON.gear)}<div style="padding:8px 10px">${syncChip()}</div>`;
   const tabs=TABS.map(([k,l,ic])=>k==='plus'?`<button class="tab plus" data-act="capture" aria-label="Capture"><span class="pl">${ic}</span>${l}</button>`
@@ -105,12 +105,12 @@ function viewInbox(){const ts=openTasks().filter(t=>t.status==='inbox').sort((a,
   const ns=notes().filter(n=>noteBucket(n)==='inbox').sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''));
   const n=ts.length+ns.length;
   return `${head('Inbox',n?`${plural(n,'item')} to sort`:'Everything has a home',n?`<button class="btn sm primary" data-act="process">Sort one by one</button>`:'')}
-    <div class="addline">${ICON.plus}<form data-form="inbox-add" style="flex:1;display:flex"><input id="ib-in" placeholder="Capture anything… (Enter to save)" autocomplete="off" aria-label="Capture to inbox"></form></div>
+    <div class="addline">${ICON.plus}<form data-form="inbox-add" style="flex:1;display:flex"><input id="ib-in" placeholder="Task +channel, e.g. Call Raj fri +work" autocomplete="off" aria-label="Capture to inbox"></form></div>
     ${!n?`<div class="empty-note calm"><b>Inbox zero.</b><br>Capture anything the moment it shows up, with the + button. Sort it here later, in one sitting.</div>`:''}
-    ${ts.length?`<section><div class="sec-head"><h2>Tasks</h2><span class="sub">Tap an area to file it</span></div><div class="list">${ts.map(t=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
+    ${ts.length?`<section><div class="sec-head"><h2 style="color:var(--danger)">Tasks without a channel</h2><span class="sub">Tap one to file it</span></div><div class="list">${ts.map(t=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
       <button class="check" data-act="done" data-id="${t.id}" aria-label="Complete">${ICON.check}</button><div class="body"><button class="title" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><div class="meta"><span>${ago(t.createdAt)}</span>${t.due?`<span>${ICON.cal}${dueLabel(t.due).t}</span>`:''}</div></div>
       <button class="mini" data-act="del" data-id="${t.id}" aria-label="Delete">${ICON.trash}</button></div>${fileChips('t',t.id)}</div>`).join('')}</div></section>`:''}
-    ${ns.length?`<section><div class="sec-head"><h2>Notes</h2><span class="sub">Tap an area to file it</span></div><div class="list">${ns.map(x=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
+    ${ns.length?`<section><div class="sec-head"><h2>Notes</h2><span class="sub">Tap a channel to file it</span></div><div class="list">${ns.map(x=>`<div class="row" style="display:grid;gap:6px;padding-left:14px"><div style="display:flex;gap:10px;align-items:flex-start">
       <span style="color:var(--muted);padding-top:2px">${ICON.note}</span><div class="body"><button class="title" data-act="open-note" data-id="${x.id}">${esc(x.title||firstLine(x.body)||'Untitled note')}</button><div class="meta"><span>${ago(x.createdAt)}</span><span>${esc(kindLabel(x.kind))}</span></div></div></div>${fileChips('n',x.id)}</div>`).join('')}</div></section>`:''}
     <div class="hint" style="padding:0 6px">Tip: when you capture, type <code>+work</code> to file it straight away, <code>#project</code> for a project, a day like <code>fri</code> or <code>3pm</code> to schedule it, and <code>@waiting</code> if someone else has the ball.</div>`}
 
@@ -120,16 +120,16 @@ function areaStats(n){const td=today();const open=openTasks().filter(t=>areaOf(t
   const next=sortTasks(act.filter(t=>t.status==='next'&&!isBlocked(t)))[0];const ideas=open.filter(t=>t.status==='someday').length;
   const nts=notes().filter(x=>!x.archived&&noteArea(x)===n).length;
   return{open,act,ps,late,next,ideas,nts}}
-function viewAreas(){const seg=`<div class="segtabs"><button aria-pressed="true">Areas</button><button data-go="timeline" aria-pressed="false">Timeline</button></div>`;
+function viewAreas(){const seg=`<div class="segtabs"><button aria-pressed="true">Channels</button><button data-go="timeline" aria-pressed="false">Timeline</button></div>`;
   const loose=projects().filter(p=>!areaOfProject(p));
-  return `${head('Areas','Every compartment of your life',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
+  return `${head('Channels','Every task lives in one',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
     <div class="agrid">${areas().map(a=>{const s=areaStats(a.n);return `<button class="acard" data-go="area" data-arg="${esc(a.n)}" style="--ac:var(${a.c})">
       <span class="an"><i></i>${esc(a.n)}</span>
       <span class="nums"><span><b>${s.act.length}</b> open</span>${s.ps.length?`<span><b>${s.ps.length}</b> proj</span>`:''}${s.late?`<span class="late"><b>${s.late}</b> late</span>`:''}${isIdeas(a.n)?`<span><b>${s.ideas}</b> ideas</span>`:''}</span>
       ${isIdeas(a.n)?`<span class="nx"><small>Incubating</small>${s.ideas?plural(s.ideas,'idea'):'Nothing yet'}</span>`:s.next?`<span class="nx"><small>Next</small>${esc(s.next.title)}</span>`:`<span class="nx ${s.act.length?'none':''}" ${s.act.length?'':'style="color:var(--muted)"'}><small>Next</small>${s.act.length?'No next action. Fix it.':'Nothing open'}</span>`}
     </button>`}).join('')}</div>
-    ${loose.length?`<section><div class="sec-head"><h2>Projects with no area</h2></div>${loose.map(projCard).join('')}</section>`:''}
-    <div class="hint" style="padding:0 6px">Areas are the ongoing parts of your life. Projects inside them have an end. Notes live in your second brain, filed the same way.</div>`}
+    ${loose.length?`<section><div class="sec-head"><h2>Projects with no channel</h2></div>${loose.map(projCard).join('')}</section>`:''}
+    <div class="hint" style="padding:0 6px">Channels match your Claude Duet channels. Every task belongs to one. Projects inside them have an end.</div>`}
 function projCard(p){const i=projectInfo(p);const c=pcolor(p);
   return `<button class="pcard" data-act="open-project" data-id="${p.id}" style="--ac:${c}">
     <span class="pt"><b>${esc(p.name)}</b><span class="health ${i.health}">${HEALTH[i.health]}</span></span>
@@ -142,7 +142,7 @@ function viewArea(n){if(!areaNames().includes(n))return viewAreas();const a=area
   const nts=notes().filter(x=>!x.archived&&noteArea(x)===n).sort(byUpdated).slice(0,6);
   const rad=radar(n).filter(r=>r.k!=='quiet');
   const doneWk=tasks().filter(t=>t.status==='done'&&areaOf(t)===n&&isoDay(t.doneAt)>=weekStart()).length;
-  return `<div><button class="crumb" data-go="areas">${ICON.left}Areas</button></div>
+  return `<div><button class="crumb" data-go="areas">${ICON.left}Channels</button></div>
     ${head(`<span style="display:inline-flex;gap:10px;align-items:center"><i style="width:14px;height:14px;border-radius:5px;background:var(${a.c})"></i>${esc(n)}</span>`,`${s.act.length} open · ${doneWk} done this week`,`<button class="btn sm" data-act="capture" data-area="${esc(n)}">${ICON.plus}Add</button>`)}
     ${rad.length?`<div class="radar">${rad.map(alertHtml).join('')}</div>`:''}
     ${isIdeas(n)?'':`<section><div class="sec-head"><h2>Projects</h2><button class="btn sm" data-act="new-project" data-area="${esc(n)}">${ICON.plus}New</button></div>
@@ -164,7 +164,7 @@ function viewProject(id){const p=S.projects[id];if(!p)return viewAreas();const i
   if(mode==='board')body=boardHtml(p,i);
   else if(mode==='timeline')body=timelineSection([p],true);
   else body=projectList(p,i);
-  return `<div><button class="crumb" data-go="${a?'area':'areas'}" ${a?`data-arg="${esc(a)}"`:''}>${ICON.left}${esc(a||'Areas')}</button></div>
+  return `<div><button class="crumb" data-go="${a?'area':'areas'}" ${a?`data-arg="${esc(a)}"`:''}>${ICON.left}${esc(a||'Channels')}</button></div>
     <div class="phead" style="--ac:${pcolor(p)}">
       ${head(esc(p.name),`${a?esc(a)+' · ':''}<span class="health ${i.health}">${HEALTH[i.health]}</span>`,`<button class="icon-btn" data-act="edit-project" data-id="${p.id}" aria-label="Edit project">${ICON.edit}</button>`)}
       ${p.goal?`<div style="font-size:15px;color:var(--muted);padding:0 2px"><b style="color:var(--ink)">Done when:</b> ${esc(p.goal)}</div>`:''}
@@ -193,7 +193,7 @@ function boardHtml(p,i){const col=t=>t.status==='done'?'done':t.status==='waitin
       <div class="bmove">${cols.filter(c=>c[0]!==k).map(c=>`<button data-act="bmove" data-id="${t.id}" data-to="${c[0]}">→ ${c[1]}</button>`).join('')}</div></div>`).join('')}</div>`}).join('')}</div>`}
 
 /* ---------- Timeline (all projects) ---------- */
-function viewTimeline(){const seg=`<div class="segtabs"><button data-go="areas" aria-pressed="false">Areas</button><button aria-pressed="true">Timeline</button></div>`;
+function viewTimeline(){const seg=`<div class="segtabs"><button data-go="areas" aria-pressed="false">Channels</button><button aria-pressed="true">Timeline</button></div>`;
   const fa=S.sub.tlArea||'';const list=projects().filter(p=>!fa||areaOfProject(p)===fa).sort((a,b)=>(projectInfo(a).start||'9999').localeCompare(projectInfo(b).start||'9999'));
   const used=[...new Set(projects().map(areaOfProject).filter(Boolean))];
   return `${head('Timeline','All projects',`<button class="btn sm" data-act="new-project">${ICON.plus}Project</button>`)}${seg}
@@ -257,11 +257,11 @@ function viewReview(){const ws=weekStart();const ck=S.meta.rcheck?.week===ws?S.m
 /* ---------- Settings ---------- */
 function viewSettings(){const rates=S.meta.playRates||PLAY;const theme=S.meta.theme||'auto';
   return `${head('Settings','')}
-    <section><div class="sec-head"><h2>Areas</h2><span class="sub">Your compartments</span></div>
+    <section><div class="sec-head"><h2>Channels</h2><span class="sub">Same names as your Duet channels</span></div>
       <div class="list">${areas().map((a,i)=>`<div class="arow"><button class="adot" style="background:var(${a.c})" data-act="area-color" data-id="${esc(a.n)}" aria-label="Change colour"></button><span class="name">${esc(a.n)}<small>${openTasks().filter(t=>areaOf(t)===a.n).length} open · ${projects().filter(p=>p.area===a.n).length} projects</small></span>
         <button class="mini" data-act="area-up" data-id="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="mini" data-act="area-rename" data-id="${esc(a.n)}" aria-label="Rename ${esc(a.n)}">${ICON.edit}</button><button class="mini" data-act="area-del" data-id="${esc(a.n)}" aria-label="Remove ${esc(a.n)}">${ICON.trash}</button></div>`).join('')}</div>
-      <form class="aadd" data-form="area-add" autocomplete="off"><input id="aa-name" maxlength="24" placeholder="New area, e.g. Family" aria-label="New area"><button class="btn primary" type="submit">Add</button></form>
-      <div class="hint" style="padding:0 6px">Projects keep their area when you rename one. Removing an area keeps its tasks; they show with no area until you file them again.</div></section>
+      <form class="aadd" data-form="area-add" autocomplete="off"><input id="aa-name" maxlength="24" placeholder="New channel, e.g. Family" aria-label="New channel"><button class="btn primary" type="submit">Add</button></form>
+      <div class="hint" style="padding:0 6px">Renaming a channel moves its tasks and projects with it. If you rename or add one, update Duet's channel list too.</div></section>
     <section><div class="sec-head"><h2>Play time</h2><span class="sub">Earned by finishing tasks</span></div>
       <div class="card"><div class="grid3">${['S','M','L'].map(z=>`<div class="field"><label for="pr-${z}">${SIZE[z]} task</label><input id="pr-${z}" type="number" min="0" max="120" value="${rates[z]}" data-rate="${z}"></div>`).join('')}</div><div class="hint">Minutes earned per task. Top 3 tasks earn 5 more. Spend them on social media or games, guilt-free.</div></div></section>
     <section><div class="sec-head"><h2>App</h2></div><div class="list">
@@ -271,7 +271,7 @@ function viewSettings(){const rates=S.meta.playRates||PLAY;const theme=S.meta.th
     </div></section>
     ${typeof moneySettingsHtml==='function'?moneySettingsHtml():''}
     <section><div class="sec-head"><h2>Quick capture syntax</h2></div><div class="card" style="font-size:14.5px;line-height:1.7;gap:4px">
-      <div><code>+ministry</code> file in an area · <code>#highshear</code> add to a project</div>
+      <div><code>+ministry</code> channel (required) · <code>#highshear</code> add to a project</div>
       <div><code>fri</code> <code>tomorrow</code> <code>jan 12</code> <code>in 3 days</code> due date · <code>3pm</code> <code>at 9</code> time slot · <code>30m</code> duration</div>
       <div><code>!1</code> high priority · <code>*L</code> large · <code>@waiting</code> someone else has it · <code>@someday</code> park it</div>
       <div><code>every mon wed</code> <code>daily</code> <code>monthly</code> repeat · One line per task in a brain dump</div></div></section>

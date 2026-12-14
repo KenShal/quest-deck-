@@ -94,9 +94,12 @@ const notes=()=>Object.values(S.notes);
 const allProjects=()=>Object.values(S.projects).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 const projects=()=>allProjects().filter(p=>!p.archived);
 const projOf=t=>t&&t.projectId?S.projects[t.projectId]:null;
-const areaOfProject=p=>p&&areaNames().includes(p.area)?p.area:null;
-const areaOf=t=>areaOfProject(projOf(t))||(areaNames().includes(t.cat)?t.cat:null);
-const noteArea=n=>areaOfProject(n.projectId&&S.projects[n.projectId])||(areaNames().includes(n.cat)?n.cat:null);
+// channel names match case-insensitively, so "work" written by Duet still lands in Work
+const canonArea=n=>{if(!n)return null;const w=String(n).trim().toLowerCase();return areaNames().find(a=>a.toLowerCase()===w)||null};
+const areaOfProject=p=>p?canonArea(p.area):null;
+const areaOf=t=>areaOfProject(projOf(t))||canonArea(t.cat);
+const noteArea=n=>areaOfProject(n.projectId&&S.projects[n.projectId])||canonArea(n.cat);
+const hasChannel=o=>!!(canonArea(o.cat)||(o.projectId&&S.projects[o.projectId])||(o.newProject&&canonArea(o.cat)));
 // a main task with open sub-tasks is a container: its sub-tasks are what you act on
 const openTasks=()=>{const all=tasks(),par=new Set();all.forEach(t=>{if(t.parentId&&t.status!=='done')par.add(t.parentId)});return all.filter(t=>t.title&&t.status!=='done'&&!par.has(t.id))};
 const activeTasks=()=>openTasks().filter(t=>t.status!=='inbox'&&t.status!=='someday');

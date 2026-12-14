@@ -558,3 +558,6 @@ body{background:var(--bg)}
 .field input::-webkit-date-and-time-value{text-align:left}
 .quick button.on{color:var(--accent)}
 .quick button.on .ico{fill:color-mix(in srgb,var(--accent) 25%,transparent)}
+
+.need{animation:need .5s}.need .seg{border-radius:14px;box-shadow:0 0 0 2px var(--danger);padding:4px}
+@keyframes need{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

@@ -81,7 +81,9 @@ document.addEventListener('click',e=>{
     case 'open-plan':openPlan(0);return;
     case 'plan-step':{const n=+id;if(n>2){finishPlan();return}openPlan(n);return}
     case 'open-shutdown':openShutdown(0);return;
-    case 'shut-step':{const n=+id;if(S.flow?.step===1&&n===2){const v=document.getElementById('dump')?.value||'';const made=v.split('\n').map(x=>x.trim()).filter(Boolean).map(l=>addFromText(l));if(made.length)toast(`${plural(made.length,'item')} safe in your Inbox`)}
+    case 'shut-step':{const n=+id;if(S.flow?.step===1&&n===2){const v=document.getElementById('dump')?.value||'';const da=segVal('dump-area');const lines=v.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(lines.some(l=>!hasChannel(parseQuick(l,{cat:da})))){const w=document.getElementById('dump-area-wrap');if(w){w.classList.remove('need');void w.offsetWidth;w.classList.add('need')}toast('Pick a channel for these, or add +channel to each line.');return}
+      const made=lines.map(l=>addFromText(l,{cat:da}));if(made.length)toast(`${plural(made.length,'item')} filed`)}
       if(n>2){finishShutdown();return}openShutdown(n);return}
     case 'layout':{const n=autoLayout();toast(n?`Fitted ${plural(n,'task')} into free time slots. They show in your calendar.`:'Your day already fits.');if(S.flow?.k==='plan')setTimeout(()=>openPlan(2),50);return}
     case 'process':openProcess();return;
@@ -92,7 +94,7 @@ document.addEventListener('click',e=>{
       else{const area=segVal('pn-area');const pid=document.getElementById('pn-proj').value;const topic=document.getElementById('pn-topic').value.trim();
         if(!area&&!pid&&!topic){toast('Pick an area, a project or a topic.');return}saveNote({...n,cat:pid?null:area||null,projectId:pid||null,topic:!area&&!pid?topic:null})}
       setTimeout(openProcess,120);return}
-    case 'file':{const area=el.dataset.area;if(el.dataset.kind==='t'){const t=S.tasks[id];saveTask({...t,cat:area,status:isIdeas(area)?'someday':'next'});toast(`Filed to <b>${esc(area)}</b>`,()=>saveTask(t))}
+    case 'file':{const area=el.dataset.area;if(el.dataset.kind==='t'){const t=S.tasks[id];saveTask({...t,cat:area,projectId:t.projectId&&areaOfProject(S.projects[t.projectId])===area?t.projectId:null,status:isIdeas(area)?'someday':'next'});toast(`Filed to <b>${esc(area)}</b>`,()=>saveTask(t))}
       else{const n=S.notes[id];saveNote({...n,cat:area});toast(`Note filed to <b>${esc(area)}</b>`,()=>saveNote(n))}return}
     case 'to-note':{const t=S.tasks[id];const n=saveNote(newNoteObj({title:t.title,body:t.notes||''}));deleteTask(id);toast('Kept as a note',()=>{deleteNote(n.id);saveTask(t)});return}
     case 'note-task':noteToTask(id);return;
@@ -178,6 +180,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const
   if(k==='project'){submitProject(f);return}
   if(k==='note'){const n=readNote(f);if(!n.title&&!n.body.trim()&&!n.summary){closeSheet();return}saveNote(n);S.sub.noteEdit=null;closeSheet();toast(f.dataset.id?'Note saved':'Note saved to your second brain');return}
   if(k==='quick-add'||k==='inbox-add'){const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;
+    if(!hasChannel(parseQuick(v,{cat:f.dataset.area||'',projectId:f.dataset.project||''}))){toast('Add a channel: end the line with +work, +ministry, +logia…');buzz([30,40,30]);return}
     const t=addFromText(v,{cat:f.dataset.area||'',projectId:f.dataset.project||''});if(t&&f.dataset.phase)saveTask({...t,phaseId:f.dataset.phase});
     inp.value='';const sel=f.dataset.project?`[data-form="quick-add"][data-project="${f.dataset.project}"][data-phase="${f.dataset.phase||''}"] input`:k==='inbox-add'?'#ib-in':`[data-form="quick-add"][data-area="${CSS.escape(f.dataset.area||'')}"] input`;
     setTimeout(()=>document.querySelector(sel)?.focus(),40);if(t)toast(`Added <b>${esc(t.title)}</b>${t.due?' · '+dueLabel(t.due).t:''}`,()=>deleteTask(t.id));return}
