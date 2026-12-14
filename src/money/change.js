@@ -1,0 +1,1 @@
+  if(['h-month','h-cat','h-from','h-to'].includes(e.target.id)){const h=M.h||(M.h={});h[e.target.id.slice(2)]=e.target.value;if(e.target.id==='h-month'&&e.target.value==='range'&&!h.from){h.from=addDays(today(),-6);h.to=today()}render()}

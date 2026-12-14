@@ -1,11 +1,11 @@
 {
-  "name": "Quest Deck",
-  "short_name": "Quest Deck",
+  "name": "Steward",
+  "short_name": "Steward",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#007aff",
+  "background_color": "#f4f4f7",
+  "theme_color": "#5856d6",
   "icons": [
     {
       "src": "icon-192.png",

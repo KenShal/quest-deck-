@@ -1,4 +1,4 @@
-/* Quest Deck standalone: sign-in, Supabase sync and the calendar link.
+/* Steward (formerly Quest Deck) standalone: sign-in, Supabase sync and the calendar link.
    Gives the app the same `claude.use('db')` surface it has on claude.ai, backed by the qd_docs table. */
 (() => {
   const SB_URL = 'https://ginxeipmisoqlcpjdqer.supabase.co';
@@ -60,10 +60,10 @@
   function startSync() {
     sb.channel('qd-' + user.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'qd_docs', filter: 'user_id=eq.' + user.id },
-        p => { const c = (p.new && p.new.coll) || (p.old && p.old.coll); if (c) schedule(c); else ['projects', 'tasks', 'meta'].forEach(schedule); })
+        p => { const c = (p.new && p.new.coll) || (p.old && p.old.coll); if (c) schedule(c); else ['projects', 'tasks', 'notes', 'meta'].forEach(schedule); })
       .subscribe();
     // phones pause pages in the background: catch up when the app comes back
-    const catchUp = () => { if (document.visibilityState === 'visible') ['projects', 'tasks', 'meta'].forEach(schedule); };
+    const catchUp = () => { if (document.visibilityState === 'visible') ['projects', 'tasks', 'notes', 'meta'].forEach(schedule); };
     document.addEventListener('visibilitychange', catchUp);
     addEventListener('online', catchUp);
     resolveDb(db);
@@ -78,8 +78,8 @@
   }
   function showLogin(msg) {
     overlay(`<form class="sheet" id="login" autocomplete="on" style="gap:14px">
-      <div class="brand" style="font:800 22px var(--f-display)">Quest Deck</div>
-      <p style="color:var(--muted);font-size:14px;margin:0">Sign in to sync your quests between your PC and iPhone.</p>
+      <div class="brand" style="font:800 22px var(--f-display);padding:0"><span class="mark"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></span>Steward</div>
+      <p style="color:var(--muted);font-size:14px;margin:0">Sign in to sync your tasks, projects and notes between your PC and iPhone.</p>
       <div class="field"><label for="li-email">Email</label><input id="li-email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" autocomplete="current-password" minlength="8" required></div>
       <div id="li-msg" role="status" style="font-size:13px;color:var(--muted)">${msg ? esc(msg) : ''}</div>
@@ -96,7 +96,7 @@
       if (!$('login').reportValidity()) return;
       say('Creating your account…');
       const { data, error } = await sb.auth.signUp({ ...creds(), options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) say(/closed|database error/i.test(error.message) ? 'This Quest Deck is private to its owner.' : error.message);
+      if (error) say(/closed|database error/i.test(error.message) ? 'This app is private to its owner.' : error.message);
       else if (!data.session) say('Check your email and tap the confirm link. Then come back here and sign in.');
     });
   }
@@ -126,14 +126,14 @@
   window.qdCalendarRefresh = refreshCalendar;
 
   /* ---------- backup: export everything to a file, or restore from one ---------- */
-  const BK_COLLS = ['projects', 'tasks', 'meta'];
+  const BK_COLLS = ['projects', 'tasks', 'notes', 'meta'];
   async function exportBackup() {
     const docs = [];
     for (const coll of BK_COLLS) (await fetchColl(coll)).forEach(r => docs.push({ coll, id: r.id, data: r.data }));
     const name = 'quest-deck-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     const file = new File([JSON.stringify({ app: 'quest-deck', version: 1, exportedAt: new Date().toISOString(), docs }, null, 1)], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) {
-      try { await navigator.share({ files: [file], title: 'Quest Deck backup' }); return docs.length; } catch (e) { if (e && e.name === 'AbortError') return docs.length; }
+      try { await navigator.share({ files: [file], title: 'Steward backup' }); return docs.length; } catch (e) { if (e && e.name === 'AbortError') return docs.length; }
     }
     const url = URL.createObjectURL(file);
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -175,8 +175,8 @@
     const url = await feedUrl().catch(() => null);
     if (!url) { overlay(`<div class="sheet"><h2>Calendar &amp; account</h2><p>Could not load your calendar link. Check your connection and try again.</p></div>`, true); return; }
     overlay(`<div class="sheet">
-      <h2>Put Quest Deck in your iPhone Calendar</h2>
-      <p style="margin:0;font-size:14px">Tasks land in time slots on their due day: a time you choose, or a free slot Quest Deck picks. Tasks typed as <b>Event</b> block the whole day. Missed ones can be rescheduled in the app.</p>
+      <h2>Calendar, backup &amp; account</h2>
+      <p style="margin:0;font-size:14px">Tasks land in time slots on their due day: a time you choose, or a free slot Steward picks. Tasks typed as <b>Event</b> block the whole day. Missed ones can be rescheduled in the app.</p>
       <a class="btn primary" href="${esc(url.replace(/^https:/, 'webcal:'))}" style="justify-content:center;text-decoration:none">Subscribe on this iPhone</a>
       <p style="margin:0;font-size:13px;color:var(--muted)">Outlook only re-checks subscribed calendars every few hours, and it can't be changed or forced. For anything you need there now, open the task and use <b>Add to your calendar right now</b>. It puts the event in Outlook (or Google, or Apple) instantly.</p>
       <ol style="margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px">
@@ -189,7 +189,7 @@
       <div class="field"><span class="lbl">Backup</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="bk-export" type="button">Export backup</button><button class="btn sm" id="bk-import" type="button">Import backup</button></div>
         <input type="file" id="bk-file" accept="application/json,.json" hidden>
-        <div id="bk-status" style="font-size:12.5px;color:var(--muted)">Saves all your projects and tasks to a file, or restores them from one.</div></div>
+        <div id="bk-status" style="font-size:12.5px;color:var(--muted)">Saves all your projects, tasks and notes to a file, or restores them from one.</div></div>
       <div class="field"><span class="lbl">Or copy the link (Mac, Google Calendar, Outlook)</span><input id="feed-url" readonly value="${esc(url)}"></div>
       <p style="margin:0;font-size:12px;color:var(--muted)">Anyone with this link can see your task titles. Keep it to yourself.</p>
       <div class="foot"><span style="font-size:13px;color:var(--muted);align-self:center">Signed in as ${esc(user.email)}</span>
