@@ -64,8 +64,9 @@ function scorecard(){const td=today(),ws=weekStart();const wk=tasks().filter(t=>
   const hit=wk.filter(t=>t.status==='done').length;
   const doneWk=tasks().filter(t=>t.status==='done'&&t.due&&isoDay(t.doneAt)>=ws);const onTime=doneWk.filter(t=>isoDay(t.doneAt)<=t.due).length;
   const late=activeTasks().filter(t=>t.due&&t.due<td).length;const stuck=openTasks().filter(t=>(t.resched||0)>=3).length;
-  const tile=(v,l,bad,act)=>`<button class="kpi ${bad?'bad':''}" ${act?`data-act="${act}"`:''}><b>${v}</b><span>${l}</span></button>`;
-  return `<div class="kpis">${tile(wk.length?`${hit}/${wk.length}`:'–','Priorities hit',wk.length&&hit/wk.length<.6)}${tile(doneWk.length?Math.round(onTime/doneWk.length*100)+'%':'–','On time',doneWk.length&&onTime/doneWk.length<.8)}${tile(late,'Overdue',late>0,'triage')}${tile(stuck,'Stuck',stuck>0)}</div>`}
+  const tile=(v,l,bad,act,ok)=>`<button class="kpi ${bad?'bad':ok?'good':''}" ${act?`data-act="${act}"`:''}><b>${v}</b><span>${l}</span></button>`;
+  const good=(c)=>c?'good':'';
+  return `<div class="kpis">${tile(wk.length?`${hit}/${wk.length}`:'–','Priorities hit',wk.length&&hit/wk.length<.6)}${tile(doneWk.length?Math.round(onTime/doneWk.length*100)+'%':'–','On time',doneWk.length&&onTime/doneWk.length<.8)}${tile(late,'Overdue',late>0,'triage',late===0)}${tile(stuck,'Stuck',stuck>0,'',stuck===0)}</div>`}
 
 /* ---------- Today ---------- */
 function viewToday(){const m=todayModel();const td=m.td;const pl=playToday();const st=streak();

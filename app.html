@@ -90,11 +90,11 @@
 
 /* Steward: a calm, native-feeling design. Areas carry the colour; everything else stays quiet so the next action stands out. */
 :root{
-  --bg:#e6e9ef; --surface:#eceff4; --raised:#f2f4f8; --sunk:#dde1e8; --ink:#16171b; --muted:#5f636d; --faint:#a9aeb8; --line:#d3d8e0;
+  --bg:#e8eaf0; --surface:#eef0f5; --raised:#f4f5f9; --sunk:#dfe2ea; --ink:#1c1f2b; --muted:#5d6273; --faint:#a9aeb8; --line:#d3d8e0;
   --nl:#ffffff; --nd:#c2c7d1;
-  --accent:#ea5b1f; --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --accent:#4351c9; --action:#ee6a2f; --done:#0e9f6e; --accent-ink:#ffffff; --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
   --pink:#ff2d55; --orange:#ff9500; --green:#34c759; --blue:#007aff; --purple:#af52de; --teal:#30b0c7; --indigo:#5856d6; --yellow:#e6a800; --mint:#00a88f; --red:#ff3b30; --brown:#a2845e; --gray:#8e8e93;
-  --danger:#d70015; --warn:#b25000; --ok:#1e8e3e; --gold:#ff9500; --coin:#ff9500;
+  --danger:#c2453d; --warn:#b7791f; --ok:#1e8e3e; --gold:#ff9500; --coin:#ff9500;
   --c1:#007aff; --c2:#ff2d55; --c3:#34c759; --c4:#ff9500; --c5:#af52de; --c6:#30b0c7;
   --v1:#2a78d6; --v2:#eb6834; --v3:#1baf7a; --v4:#eda100; --v5:#e87ba4; --v6:#008300; --v7:#6250d6; --v8:#e34948;
   --work:#007aff; --personal:#34c759; --ministry:#af52de;
@@ -107,18 +107,18 @@
   --r:16px; --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.2,.8,.2,1);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#1b1c21; --surface:#1f2126; --raised:#24262c; --sunk:#16171b; --ink:#f3f4f6; --muted:#9a9ea8; --faint:#5d616a; --line:#2e3037;
+  --bg:#1d1f26; --surface:#22252d; --raised:#272a33; --sunk:#181a20; --ink:#eceef3; --muted:#9a9ea8; --faint:#5d616a; --line:#2e3037;
   --nl:#292b32; --nd:#0e0f12;
-  --accent:#ff7433; --pink:#ff375f; --orange:#ff9f0a; --green:#30d158; --blue:#0a84ff; --purple:#bf5af2; --teal:#40cbe0; --indigo:#7d7aff; --yellow:#ffd60a; --mint:#63e6be; --red:#ff453a; --brown:#ac8e68;
-  --danger:#ff6961; --warn:#ffb340; --ok:#30d158; --gold:#ff9f0a; --coin:#ff9f0a;
+  --accent:#8590ff; --action:#ff7d45; --done:#34d399; --pink:#ff375f; --orange:#ff9f0a; --green:#30d158; --blue:#0a84ff; --purple:#bf5af2; --teal:#40cbe0; --indigo:#7d7aff; --yellow:#ffd60a; --mint:#63e6be; --red:#ff453a; --brown:#ac8e68;
+  --danger:#e8706a; --warn:#f0b450; --ok:#30d158; --gold:#ff9f0a; --coin:#ff9f0a;
   --c1:#0a84ff; --c2:#ff375f; --c3:#30d158; --c4:#ff9f0a; --c5:#bf5af2; --c6:#40cbe0;
   --v1:#3987e5; --v2:#d95926; --v3:#199e70; --v4:#c98500; --v5:#d55181; --v6:#0ca30c; --v7:#9085e9; --v8:#e66767;
   --work:#0a84ff; --personal:#30d158; --ministry:#bf5af2; --shadow:7px 7px 16px var(--nd),-6px -6px 14px var(--nl); --shadow-lg:0 10px 40px rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#1b1c21; --surface:#1f2126; --raised:#24262c; --sunk:#16171b; --ink:#f3f4f6; --muted:#9a9ea8; --faint:#5d616a; --line:#2e3037;
+  --bg:#1d1f26; --surface:#22252d; --raised:#272a33; --sunk:#181a20; --ink:#eceef3; --muted:#9a9ea8; --faint:#5d616a; --line:#2e3037;
   --nl:#292b32; --nd:#0e0f12;
-  --accent:#ff7433; --pink:#ff375f; --orange:#ff9f0a; --green:#30d158; --blue:#0a84ff; --purple:#bf5af2; --teal:#40cbe0; --indigo:#7d7aff; --yellow:#ffd60a; --mint:#63e6be; --red:#ff453a; --brown:#ac8e68;
-  --danger:#ff6961; --warn:#ffb340; --ok:#30d158; --gold:#ff9f0a; --coin:#ff9f0a;
+  --accent:#8590ff; --action:#ff7d45; --done:#34d399; --pink:#ff375f; --orange:#ff9f0a; --green:#30d158; --blue:#0a84ff; --purple:#bf5af2; --teal:#40cbe0; --indigo:#7d7aff; --yellow:#ffd60a; --mint:#63e6be; --red:#ff453a; --brown:#ac8e68;
+  --danger:#e8706a; --warn:#f0b450; --ok:#30d158; --gold:#ff9f0a; --coin:#ff9f0a;
   --c1:#0a84ff; --c2:#ff375f; --c3:#30d158; --c4:#ff9f0a; --c5:#bf5af2; --c6:#40cbe0;
   --v1:#3987e5; --v2:#d95926; --v3:#199e70; --v4:#c98500; --v5:#d55181; --v6:#0ca30c; --v7:#9085e9; --v8:#e66767;
   --work:#0a84ff; --personal:#30d158; --ministry:#bf5af2; --shadow:7px 7px 16px var(--nd),-6px -6px 14px var(--nl); --shadow-lg:0 10px 40px rgba(0,0,0,.6); color-scheme:dark}
@@ -609,6 +609,39 @@ body{background:var(--bg)}
 .dc-empty{position:absolute;top:62px;font-size:14px;color:var(--muted);white-space:nowrap}
 .dc-loose{display:grid;gap:10px}
 .dc .list{box-shadow:var(--sh-in);background:var(--bg)}
+
+/* ================= colour roles =================
+   neutrals for most of the screen · indigo for navigation, headers and active states
+   · warm orange only for the main actions (capture, create, start) · emerald for done and progress · muted red for overdue */
+.ph h1,.sec-head h2,.dc-date{color:color-mix(in srgb,var(--accent) 22%,var(--ink))}
+.tab.plus span.pl,.side .cap,.btn.big,.go,.coach .cta .btn:not(.ghost){background:linear-gradient(145deg,color-mix(in srgb,var(--action) 82%,#fff),var(--action))!important;color:#fff!important;box-shadow:5px 5px 14px color-mix(in srgb,var(--action) 30%,var(--nd)),-4px -4px 10px var(--nl)!important}
+.coach .cta .btn:not(.ghost){box-shadow:0 6px 16px color-mix(in srgb,var(--action) 40%,transparent)!important}
+.tab.plus{color:var(--action)}
+.coach .eye{color:color-mix(in srgb,var(--accent) 60%,#fff)}
+.coach::after{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 40%,transparent),transparent 65%)}
+.coach.warn{background:linear-gradient(150deg,#4a1d1b,#1c1011)}.coach.warn .eye{color:#f2a19a}
+.coach.calm{background:linear-gradient(150deg,#0f3b2d,#0b1813)}.coach.calm .eye{color:#6ee7b7}
+.row.done .check{background:var(--done);border-color:var(--done);color:#fff}
+.check:hover{background:color-mix(in srgb,var(--done) 14%,var(--bg))}
+.pbar i,.mbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--done) 75%,#fff),var(--done))}
+.mbar.over i{background:var(--danger)}
+.pill.streak{color:var(--done)}
+.pill.play{color:var(--accent)}
+.win.won::before{background:var(--done)}
+.win::before{background:var(--accent)}
+.win .pn,.win.empty b{color:var(--accent)}
+.kpi.good b{color:var(--done)}
+.health.ok{background:color-mix(in srgb,var(--done) 15%,transparent);color:var(--done)}
+.health.late{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.health.risk{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.dc-card.done{opacity:.6}.dc-card.done::before{background:var(--done)}
+.dc-now,.dc-now span{background:var(--accent)}
+.dpill i{color:var(--accent)}.dpill.td:not(.on) b{color:var(--accent)}
+.dpill.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));box-shadow:0 8px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.g-now,.g-now::before{background:var(--danger)}
+.ncard .sum{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.md mark{background:color-mix(in srgb,var(--yellow) 35%,transparent)}
+.timerbar button.ok{background:var(--done)}
 
 </style>
 <div class="app"><nav class="side" id="side" aria-label="Main"></nav><main id="main"><div id="view"></div></main></div>
@@ -1229,8 +1262,9 @@ function scorecard(){const td=today(),ws=weekStart();const wk=tasks().filter(t=>
   const hit=wk.filter(t=>t.status==='done').length;
   const doneWk=tasks().filter(t=>t.status==='done'&&t.due&&isoDay(t.doneAt)>=ws);const onTime=doneWk.filter(t=>isoDay(t.doneAt)<=t.due).length;
   const late=activeTasks().filter(t=>t.due&&t.due<td).length;const stuck=openTasks().filter(t=>(t.resched||0)>=3).length;
-  const tile=(v,l,bad,act)=>`<button class="kpi ${bad?'bad':''}" ${act?`data-act="${act}"`:''}><b>${v}</b><span>${l}</span></button>`;
-  return `<div class="kpis">${tile(wk.length?`${hit}/${wk.length}`:'–','Priorities hit',wk.length&&hit/wk.length<.6)}${tile(doneWk.length?Math.round(onTime/doneWk.length*100)+'%':'–','On time',doneWk.length&&onTime/doneWk.length<.8)}${tile(late,'Overdue',late>0,'triage')}${tile(stuck,'Stuck',stuck>0)}</div>`}
+  const tile=(v,l,bad,act,ok)=>`<button class="kpi ${bad?'bad':ok?'good':''}" ${act?`data-act="${act}"`:''}><b>${v}</b><span>${l}</span></button>`;
+  const good=(c)=>c?'good':'';
+  return `<div class="kpis">${tile(wk.length?`${hit}/${wk.length}`:'–','Priorities hit',wk.length&&hit/wk.length<.6)}${tile(doneWk.length?Math.round(onTime/doneWk.length*100)+'%':'–','On time',doneWk.length&&onTime/doneWk.length<.8)}${tile(late,'Overdue',late>0,'triage',late===0)}${tile(stuck,'Stuck',stuck>0,'',stuck===0)}</div>`}
 
 /* ---------- Today ---------- */
 function viewToday(){const m=todayModel();const td=m.td;const pl=playToday();const st=streak();
