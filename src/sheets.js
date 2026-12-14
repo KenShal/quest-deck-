@@ -44,7 +44,7 @@ function openTaskSheet(id,preset={}){const isNew=!id;const t=isNew?{title:'',sta
     <div class="field"><span class="lbl">Area</span>${areaSeg('e-area',a)}</div>
     <div class="grid2"><div class="field"><label for="e-project">Project</label><select id="e-project">${projOptions(t.projectId,'')}</select></div>
       <div class="field"><label for="e-status">Status</label><select id="e-status">${[['inbox','Inbox'],['next','Next action'],['waiting','Waiting for'],['someday','Someday / idea'],['done','Done']].map(([v,l])=>`<option value="${v}" ${t.status===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
-    <div class="grid2"><div class="field"><label for="e-due">Due</label><input id="e-due" type="date" value="${t.due||''}"></div><div class="field"><label for="e-time">Time (books your calendar)</label><input id="e-time" type="time" value="${t.at||''}"></div></div>
+    <div class="grid2"><div class="field"><label for="e-due">Due</label><input id="e-due" type="date" value="${t.due||''}"></div><div class="field"><label for="e-time">Time slot</label><input id="e-time" type="time" value="${t.at||''}"></div></div>
     <div class="field" id="e-wait-wrap" ${t.status==='waiting'?'':'hidden'}><label for="e-wait">Waiting on</label><input id="e-wait" value="${esc(t.waitingOn||'')}" placeholder="Who has the ball?"></div>
     <div class="field"><span class="lbl">Priority</span>${segHtml('e-pri',String(t.priority||3),[['1','High'],['2','Medium'],['3','Low']])}</div>
     <details class="more-f" ${t.start||t.recur||t.reviewOn||t.phaseId?'open':''}><summary>More: repeat, plan dates, size, review date</summary><div class="in">
@@ -71,6 +71,7 @@ function readTaskForm(f){const id=f.dataset.id;const t=id?S.tasks[id]:newTask({}
   if(document.getElementById('e-phase'))n.phaseId=g('e-phase')||null;
   if(pid&&S.projects[pid]&&area&&areaOfProject(S.projects[pid])!==area&&!t.projectId)n.cat=area;
   if(n.start&&n.due&&n.start>n.due)n.start=n.due;
+  if(t.mustWinOn===today()&&n.status!=='done'&&n.due&&n.due>today())n.mustWinOn=null;
   return{t,n,recurDays}}
 function submitTask(f){const {t,n,recurDays}=readTaskForm(f);const id=f.dataset.id;
   if(n.recur==='custom'&&!recurDays.length){toast('Pick at least one day for this repeating task.');return}
@@ -96,10 +97,11 @@ function completeTask(id,ev){const t=S.tasks[id];if(!t)return;const td=today();
   if(t.mustWinOn===td&&wins.length>=3&&wins.every(x=>x.status==='done')){setTimeout(()=>{burst(null,true);toast('<b>All 3 priorities delivered.</b> That was the job.')},500);return}
   if(p&&i&&i.open.length&&!i.nextAction&&!t.recur){toast(`+${earn} min · What's the next step for <b>${esc(p.name)}</b>?`,()=>openCapture({project:p.id,area:areaOfProject(p)}),'Add');return}
   toast(`<b>Delivered.</b> +${earn}m break earned`,()=>saveTask(t))}
-function toggleWin(id){const t=S.tasks[id];const td=today();if(!t)return;
-  if(t.mustWinOn===td){saveTask({...t,mustWinOn:null});return}
-  const n=tasks().filter(x=>x.mustWinOn===td&&x.status!=='done').length;if(n>=3){toast('Three priorities. No more. Deliver or drop one first.');return}
-  saveTask({...t,mustWinOn:td,todayOn:td,status:['inbox','someday'].includes(t.status)?'next':t.status})}
+function toggleWin(id){const t=S.tasks[id];const td=today();if(!t)return null;
+  if(t.mustWinOn===td){saveTask({...t,mustWinOn:null});toast(`Removed from today's priorities`);return 'off'}
+  const n=tasks().filter(x=>x.mustWinOn===td&&x.status!=='done').length;if(n>=3){toast('Three priorities already. Deliver or drop one first.');buzz([30,40,30]);return 'full'}
+  saveTask({...t,mustWinOn:td,todayOn:td,priority:1,due:t.due&&t.due<=td?t.due:td,status:['inbox','someday','waiting'].includes(t.status)?'next':t.status});
+  toast(`<b>Locked in as P${n+1}</b> for today · High priority`);buzz(10);return 'on'}
 function moveTo(id,due){const t=S.tasks[id];if(!t)return;const td=today();const n={...t,due,todayOn:due===td?td:null,status:['inbox','someday'].includes(t.status)?'next':t.status};
   if(t.due&&t.due<=td&&due>td)n.resched=(t.resched||0)+1;if(t.mustWinOn&&due!==td)n.mustWinOn=null;if(n.at)stampStart(n);else if(n.auto){n.auto=false;n.startAt=null}
   saveTask(n)}

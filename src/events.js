@@ -54,7 +54,11 @@ document.addEventListener('click',e=>{
     case 'cap-mode':S.cap.mode=id;{const txt=document.getElementById('cap-text').value;const area=segVal('cap-area');openCapture({mode:id,text:txt,area,project:S.cap.project})}return;
     case 'done':completeTask(id,e);if(S.flow&&document.querySelector('.sheet')){S.flow.k==='plan'?openPlan(S.flow.step):null}return;
     case 'edit':openTaskSheet(id);return;
-    case 'win':toggleWin(id);if(S.flow?.k==='plan')setTimeout(()=>openPlan(1),30);return;
+    case 'win':{const r=toggleWin(id);if(S.flow?.k==='plan'){setTimeout(()=>openPlan(1),30);return}
+      if(el.closest('.quick')&&r!=='full'){const on=r==='on';el.classList.toggle('on',on);el.lastChild.textContent=on?'In top 3':'Top 3';
+        const d=el.parentElement.querySelector('[data-act="qs-today"]');if(on&&d){el.parentElement.querySelectorAll('.on').forEach(x=>{if(x!==el)x.classList.remove('on')});d.classList.add('on')}
+        if(on){const due=document.getElementById('e-due');const t2=S.tasks[id];if(due&&t2)due.value=t2.due||today();
+          const seg=document.getElementById('e-pri');if(seg){seg.dataset.v='1';seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.id==='1')))}}}return}
     case 'win-tm':{const t=S.tasks[id];const tm=addDays(td,1);if(!t)return;if(t.mustWinOn===tm)saveTask({...t,mustWinOn:null,todayOn:null});else{if(tasks().filter(x=>x.mustWinOn===tm).length>=3){toast('Three is enough for tomorrow.');return}saveTask({...t,mustWinOn:tm,todayOn:tm,status:'next'})}setTimeout(()=>openShutdown(2),30);return}
     case 'start':startTimer(id,2);return;
     case 'timer-done':{const t=S.tasks[id];setTimer(null);if(t&&t.status!=='done')completeTask(id);return}

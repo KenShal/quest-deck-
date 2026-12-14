@@ -552,3 +552,9 @@ body{background:var(--bg)}
 .ncard .sum{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .md mark{background:color-mix(in srgb,var(--yellow) 35%,transparent)}
 .timerbar button.ok{background:var(--done)}
+
+.grid2,.grid3{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.field input[type=date],.field input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;min-height:44px}
+.field input::-webkit-date-and-time-value{text-align:left}
+.quick button.on{color:var(--accent)}
+.quick button.on .ico{fill:color-mix(in srgb,var(--accent) 25%,transparent)}
