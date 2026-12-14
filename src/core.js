@@ -253,7 +253,7 @@ function projectInfo(p){const all=projTasks(p.id);const par=new Set(all.map(t=>t
     else if(start&&end&&end>start){const el=Math.max(0,Math.min(1,diffDays(td,start)/Math.max(1,diffDays(end,start))));health=overdue.length||progress+0.15<el?'risk':'ok'}
     else health=overdue.length?'risk':'ok'}
   return{all,leaves,work,open,overdue,next,nextAction,start,end,progress,done,health}}
-const HEALTH={ok:'On track',risk:'At risk',late:'Behind',none:'No dates'};
+const HEALTH={ok:'On track',risk:'At risk',late:'Off track',none:'No dates'};
 const unmet=t=>(t.dep||[]).map(i=>S.tasks[i]).filter(d=>d&&d.status!=='done');
 const isBlocked=t=>unmet(t).length>0;
 function sortTasks(list){const td=today();
@@ -285,7 +285,7 @@ function streak(){const rep=S.meta.reports||{};const doneDays=new Set(tasks().fi
 function radar(scope){const td=today();const items=[];const inScope=t=>!scope||areaOf(t)===scope;
   const open=openTasks().filter(inScope);
   const late=open.filter(t=>t.due&&t.due<td&&!['someday','inbox'].includes(t.status));
-  if(late.length)items.push({k:'late',ac:'var(--red)',ic:ICON.alert,t:`${plural(late.length,'task')} overdue`,s:late.slice(0,3).map(t=>t.title).join(' · '),act:'triage',btn:'Decide'});
+  if(late.length)items.push({k:'late',ac:'var(--red)',ic:ICON.alert,t:`${plural(late.length,'commitment')} missed`,s:late.slice(0,3).map(t=>t.title).join(' · '),act:'triage',btn:'Decide'});
   const missed=open.filter(t=>isMissed(t)&&t.due===td);
   if(missed.length)items.push({k:'missed',ac:'var(--orange)',ic:ICON.clock,t:`${plural(missed.length,'time slot')} passed today`,s:missed.map(t=>t.title).join(' · '),act:'triage-missed',btn:'Move'});
   const follow=open.filter(t=>t.status==='waiting'&&(t.reviewOn?t.reviewOn<=td:diffDays(td,isoDay(t.waitingSince||t.createdAt)||td)>=4));
@@ -293,11 +293,11 @@ function radar(scope){const td=today();const items=[];const inScope=t=>!scope||a
   const review=open.filter(t=>t.reviewOn&&t.reviewOn<=td&&t.status!=='waiting');
   review.forEach(t=>items.push({k:'review',ac:'var(--indigo)',ic:ICON.review,t:`Review: ${t.title}`,s:'Its review date has come',act:'edit',id:t.id,btn:'Open'}));
   const stuck=open.filter(t=>(t.resched||0)>=3&&t.status!=='someday');
-  stuck.forEach(t=>items.push({k:'stuck',ac:'var(--pink)',ic:ICON.repeat,t:`Stuck: ${t.title}`,s:`Moved ${t.resched} times. Shrink it, hand it off, or drop it.`,act:'unstick',id:t.id,btn:'Fix'}));
+  stuck.forEach(t=>items.push({k:'stuck',ac:'var(--pink)',ic:ICON.repeat,t:`Stuck: ${t.title}`,s:`Moved ${t.resched} times. Break it down, delegate it, or kill it.`,act:'unstick',id:t.id,btn:'Fix'}));
   projects().filter(p=>!scope||areaOfProject(p)===scope).forEach(p=>{const i=projectInfo(p);
-    if(i.open.length&&!i.nextAction&&!i.open.some(t=>t.status==='waiting'))items.push({k:'nonext',ac:'var(--orange)',ic:ICON.target,t:`${p.name} has no next step`,s:'Every project needs one clear next action.',act:'add-next',id:p.id,btn:'Add'});
-    if(!i.open.length&&!i.all.length)items.push({k:'empty',ac:'var(--gray)',ic:ICON.folder,t:`${p.name} is empty`,s:'Add the first step, or archive it.',act:'add-next',id:p.id,btn:'Add'});
+    if(i.open.length&&!i.nextAction&&!i.open.some(t=>t.status==='waiting'))items.push({k:'nonext',ac:'var(--orange)',ic:ICON.target,t:`${p.name} has no next step`,s:'No next action means no progress.',act:'add-next',id:p.id,btn:'Add'});
+    if(!i.open.length&&!i.all.length)items.push({k:'empty',ac:'var(--gray)',ic:ICON.folder,t:`${p.name} is empty`,s:'Give it a first step or archive it.',act:'add-next',id:p.id,btn:'Add'});
     if(p.deadline&&p.deadline>=td&&diffDays(p.deadline,td)<=7&&i.open.length)items.push({k:'deadline',ac:'var(--red)',ic:ICON.flag,t:`${p.name} is due ${dueLabel(p.deadline).t.toLowerCase()}`,s:`${plural(i.open.length,'step')} still open`,act:'open-project',id:p.id,btn:'Open'})});
   if(!scope){const ws=weekStart();const quiet=areaNames().filter(a=>!isIdeas(a)&&openTasks().some(t=>areaOf(t)===a)&&!tasks().some(t=>t.status==='done'&&areaOf(t)===a&&isoDay(t.doneAt)>=ws));
-    if(quiet.length&&new Date().getDay()>=4||quiet.length&&new Date().getDay()===0)items.push({k:'quiet',ac:'var(--purple)',ic:ICON.areas,t:`Quiet this week: ${quiet.join(', ')}`,s:'Nothing finished there yet this week. One small step keeps it alive.',act:'go-areas',btn:'Look'})}
+    if(quiet.length&&new Date().getDay()>=4||quiet.length&&new Date().getDay()===0)items.push({k:'quiet',ac:'var(--purple)',ic:ICON.areas,t:`Quiet this week: ${quiet.join(', ')}`,s:'Zero delivered there this week. Neglect compounds.',act:'go-areas',btn:'Look'})}
   return items}

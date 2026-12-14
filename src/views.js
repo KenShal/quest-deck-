@@ -1,5 +1,5 @@
 /* ================= views ================= */
-const TABS=[['today','Today',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Areas',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
+const TABS=[['today','Command',ICON.today],['inbox','Inbox',ICON.inbox],['plus','Capture',ICON.plus],['areas','Areas',ICON.areas],['brain','Brain',ICON.brain],['money','Money',ICON.rupee]];
 const TABOF=v=>({upcoming:'today',review:'today',settings:'today',area:'areas',project:'areas',timeline:'areas'})[v]||v;
 const inboxCount=()=>openTasks().filter(t=>t.status==='inbox').length+notes().filter(n=>noteBucket(n)==='inbox').length;
 
@@ -32,7 +32,7 @@ function shellHtml(){const v=S.view,tab=TABOF(v);const ib=inboxCount();const lat
   const nav=(view,label,ic,n,hot,arg)=>`<button class="nav" data-go="${view}" ${arg?`data-arg="${esc(arg)}"`:''} aria-current="${(S.view===view&&(!arg||S.arg===arg))?'page':'false'}">${ic}${label}${n?`<span class="n ${hot?'hot':''}">${n}</span>`:''}</button>`;
   const side=`<div class="brand"><span class="mark">${ICON.logo}</span>${APP}</div>
     <button class="btn primary cap" data-act="capture">${ICON.plus}Capture <span class="kbd" style="color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.35)">N</span></button>
-    ${nav('today','Today',ICON.today,late,late>0)}${nav('upcoming','Upcoming',ICON.cal)}${nav('inbox','Inbox',ICON.inbox,ib,ib>0)}
+    ${nav('today','Command',ICON.today,late,late>0)}${nav('upcoming','Upcoming',ICON.cal)}${nav('inbox','Inbox',ICON.inbox,ib,ib>0)}
     ${nav('timeline','Timeline',ICON.gantt)}${nav('brain','Second brain',ICON.brain,notes().filter(n=>!n.archived).length||'')}${nav('money','Money',ICON.rupee,moneyTodo().length||'',moneyTodo().length>0)}${nav('review','Weekly review',ICON.review,reviewDue()?'Due':'',reviewDue())}
     <div class="side-h">Areas <button data-go="areas" aria-label="All areas">${ICON.areas}</button></div>
     ${areas().map(a=>{const n=openTasks().filter(t=>areaOf(t)===a.n&&t.status!=='someday').length;return `<button class="nav" data-go="area" data-arg="${esc(a.n)}" aria-current="${S.view==='area'&&S.arg===a.n?'page':'false'}"><i class="dot" style="background:var(${a.c})"></i>${esc(a.n)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')}
@@ -46,38 +46,41 @@ function reviewDue(){const ws=weekStart();const done=(S.meta.reviews||[]).some(d
 function coachCard(m){const h=hourNow(),td=today();const ib=inboxCount();const planned=(S.meta.plans||{})[td];const closed=S.meta.reports?.[td]?.closed;
   const winsLeft=m.wins.filter(t=>t.status!=='done');
   let c;
-  if(closed)c={cls:'night',eye:'Day closed',h:'Rest well. Tomorrow is planned.',p:'Phone out of the room. Your list will be here in the morning.',btns:[['open-shutdown','See tomorrow']]};
-  else if(h>=19&&(m.wins.length||m.doneToday.length||planned))c={cls:'night',eye:'Evening',h:'Shut down your day',p:'Two minutes: move what is left, empty your head, and pick tomorrow\'s top 3. Then stop.',btns:[['open-shutdown','Shut down']]};
-  else if(!planned&&h<15&&!m.wins.length)c={eye:'Good '+(h<12?'morning':'afternoon'),h:'Plan today in 2 minutes',p:`${m.overdue.length?`Decide ${plural(m.overdue.length,'overdue task')}, then p`:'P'}ick the 3 things that would make today a win.`,btns:[['open-plan','Plan my day'],ib?['go-inbox',`Inbox (${ib})`]:null]};
-  else if(m.overdue.length>=3&&!planned)c={cls:'warn',eye:'Clear the backlog',h:`${plural(m.overdue.length,'task')} past due`,p:'Each one needs a decision: do it today, give it a real date, or let it go. No guilt, just decide.',btns:[['triage','Decide now']]};
-  else if(ib>=5)c={eye:'Inbox',h:`${ib} things waiting to be sorted`,p:'Capture is done. Now give each one a home so nothing gets lost.',btns:[['process','Sort them']]};
-  else if(reviewDue()&&h>=9)c={eye:'Weekly review',h:'Get clear, get current, get creative',p:'20 minutes that keep every area and project honest. Best on Friday or Sunday.',btns:[['go-review','Start review']]};
-  else if(winsLeft.length)c={cls:'',eye:`Top 3 · ${m.wins.length-winsLeft.length} of ${m.wins.length} done`,h:winsLeft[0].title,p:'Start with just two minutes. Starting is the hard part.',btns:[['start','Start 2 min',winsLeft[0].id],['edit','Open',winsLeft[0].id]]};
-  else if(m.wins.length)c={cls:'calm',eye:'Top 3 done',h:'That is a winning day.',p:'Anything else is a bonus. Or stop here and rest.',btns:[]};
+  if(closed)c={cls:'night',eye:'Day closed',h:'Shut down. Tomorrow is set.',p:'Off the clock. The list will be here at 7.',btns:[['open-shutdown','Tomorrow\'s plan']]};
+  else if(h>=19&&(m.wins.length||m.doneToday.length||planned))c={cls:'night',eye:'Close-out',h:'Close the day. No open loops.',p:'Every unfinished item gets a date or gets killed. Set tomorrow\'s 3 priorities. Two minutes.',btns:[['open-shutdown','Close out']]};
+  else if(!planned&&h<15&&!m.wins.length)c={eye:'Morning briefing',h:'There is no plan for today.',p:`${m.overdue.length?`${plural(m.overdue.length,'commitment')} already missed. `:''}Decide the backlog, then commit to 3 priorities. An unplanned day gets spent on other people's agendas.`,btns:[['open-plan','Plan now'],ib?['go-inbox',`Inbox ${ib}`]:null]};
+  else if(m.overdue.length>=3&&!planned)c={cls:'warn',eye:'Exception',h:`${plural(m.overdue.length,'commitment')} missed`,p:'Each one is a promise you broke to yourself. Give it a real date or kill it. Now.',btns:[['triage','Decide now']]};
+  else if(ib>=5)c={cls:'warn',eye:'Unprocessed',h:`${ib} items unsorted`,p:'Unsorted input is unmanaged risk. Process to zero.',btns:[['process','Process']]};
+  else if(reviewDue()&&h>=9)c={eye:'Weekly review',h:'Your weekly review is due.',p:'Twenty minutes. Not optional. This is how nothing slips.',btns:[['go-review','Run it']]};
+  else if(winsLeft.length)c={eye:`Priority ${m.wins.length-winsLeft.length+1} of ${m.wins.length}`,h:winsLeft[0].title,p:'Start now. Two minutes. Do not negotiate with yourself.',btns:[['start','Start',winsLeft[0].id],['edit','Open',winsLeft[0].id]]};
+  else if(m.wins.length)c={cls:'calm',eye:'Delivered',h:'All priorities delivered.',p:'That was the job. Anything more is margin.',btns:[]};
   else{const nx=sortTasks(activeTasks().filter(t=>t.status==='next'&&!isBlocked(t)))[0];
-    c=nx?{eye:'Next action',h:nx.title,p:'Pick your top 3 for today, or just start this one.',btns:[['open-plan','Pick top 3'],['start','Start 2 min',nx.id]]}
-      :{cls:'calm',eye:'All clear',h:'Nothing is waiting on you.',p:'Capture whatever is on your mind, or plan something that matters.',btns:[['capture','Capture']]}}
+    c=nx?{eye:'No priorities set',h:nx.title,p:'Commit to 3 priorities, or execute this one now.',btns:[['open-plan','Set priorities'],['start','Start',nx.id]]}
+      :{cls:'calm',eye:'Clear',h:'Nothing is waiting on you.',p:'Capture what is on your mind. Then set direction.',btns:[['capture','Capture']]}}
   return `<div class="coach ${c.cls||''}"><span class="eye">${c.eye}</span><h2>${esc(c.h)}</h2><p>${esc(c.p)}</p>${c.btns.filter(Boolean).length?`<div class="cta">${c.btns.filter(Boolean).map((b,i)=>`<button class="btn ${i?'ghost':''}" data-act="${b[0]}" ${b[2]?`data-id="${b[2]}"`:''}>${b[1]}</button>`).join('')}</div>`:''}</div>`}
+
+/* ---------- scorecard ---------- */
+function scorecard(){const td=today(),ws=weekStart();const wk=tasks().filter(t=>t.mustWinOn&&t.mustWinOn>=ws&&t.mustWinOn<=td);
+  const hit=wk.filter(t=>t.status==='done').length;
+  const doneWk=tasks().filter(t=>t.status==='done'&&t.due&&isoDay(t.doneAt)>=ws);const onTime=doneWk.filter(t=>isoDay(t.doneAt)<=t.due).length;
+  const late=activeTasks().filter(t=>t.due&&t.due<td).length;const stuck=openTasks().filter(t=>(t.resched||0)>=3).length;
+  const tile=(v,l,bad,act)=>`<button class="kpi ${bad?'bad':''}" ${act?`data-act="${act}"`:''}><b>${v}</b><span>${l}</span></button>`;
+  return `<div class="kpis">${tile(wk.length?`${hit}/${wk.length}`:'–','Priorities hit',wk.length&&hit/wk.length<.6)}${tile(doneWk.length?Math.round(onTime/doneWk.length*100)+'%':'–','On time',doneWk.length&&onTime/doneWk.length<.8)}${tile(late,'Overdue',late>0,'triage')}${tile(stuck,'Stuck',stuck>0)}</div>`}
 
 /* ---------- Today ---------- */
 function viewToday(){const m=todayModel();const td=m.td;const pl=playToday();const st=streak();
-  const pct=m.plannedN?m.doneToday.length/m.plannedN:0;const C=2*Math.PI*27;
   const d=new Date();
-  const top=`<header class="ph"><div class="todayhd"><div class="ring"><svg viewBox="0 0 62 62"><circle class="trk" cx="31" cy="31" r="27"/><circle class="val" cx="31" cy="31" r="27" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${m.doneToday.length}</b></div>
-    <div><div class="kick">${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>Today</h1></div></div>
-    <div class="acts"><button class="icon-btn" data-go="settings" aria-label="Settings">${ICON.gear}</button></div></header>
-    <div class="pills"><button class="pill play" data-act="play">${ICON.play}${pl.left} min play time</button>${st>1?`<span class="pill streak">${ICON.flame}${st}-day streak</span>`:''}<button class="pill" data-go="upcoming">${ICON.cal}Upcoming</button><button class="pill" data-go="review">${ICON.review}Review${reviewDue()?' · due':''}</button></div>`;
-  const winSlots=[0,1,2].map(i=>{const t=m.wins[i];if(!t)return `<button class="win empty" data-act="open-plan">${i===0?'Tap to pick your most important task':'Pick another'}</button>`;
-    return `<div class="win ${t.status==='done'?'won':''}">${taskRow(t,{star:true,go:true,hideToday:true})}</div>`}).join('');
+  const top=`<header class="ph"><div><div class="kick">${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>Command</h1></div>
+    <div class="acts"><button class="pill play" data-act="play" title="Earned break">${ICON.play}${pl.left}m</button>${st>1?`<span class="pill streak">${ICON.flame}${st}d</span>`:''}<button class="icon-btn" data-go="settings" aria-label="Settings">${ICON.gear}</button></div></header>`;
+  const winSlots=[0,1,2].map(i=>{const t=m.wins[i];if(!t)return `<button class="win empty" data-act="open-plan"><b>P${i+1}</b> Unassigned. Commit to it.</button>`;
+    return `<div class="win ${t.status==='done'?'won':''}"><span class="pn">P${i+1}</span>${taskRow(t,{star:true,go:true,hideToday:true})}</div>`}).join('');
   const rad=radar();
-  const rest=[...m.timed,...m.rest];
-  return `${top}${coachCard(m)}${typeof moneyStrip==='function'?moneyStrip():''}
-    <section><div class="sec-head"><h2>Top 3</h2><span class="sub">${m.wins.length?`${m.wins.filter(t=>t.status==='done').length} of ${m.wins.length} done`:'Not picked yet'}</span></div><div class="wins">${winSlots}</div></section>
-    ${m.overdue.length?`<section><div class="sec-head"><h2 style="color:var(--danger)">Overdue</h2><button class="btn sm" data-act="triage">Decide all</button></div>${listOf(sortTasks(m.overdue).slice(0,8),{star:true})}${m.overdue.length>8?`<div class="hint" style="padding:0 6px">and ${m.overdue.length-8} more</div>`:''}</section>`:''}
-    <section><div class="sec-head"><h2>Also today</h2><span class="sub">${m.timed.length?`<button class="btn sm" data-act="layout">Fit into my day</button>`:''}</span></div>
-      ${rest.length?listOf(rest,{star:true,hideToday:true}):`<div class="empty-note calm">Nothing else scheduled. ${m.wins.length?'Focus on your top 3.':''}</div>`}</section>
-    ${rad.length?`<section><div class="sec-head"><h2>Don't miss</h2><span class="sub">${rad.length}</span></div><div class="radar">${rad.slice(0,S.sub.radarAll?99:5).map(alertHtml).join('')}</div>${rad.length>5&&!S.sub.radarAll?`<button class="btn ghost" data-act="radar-all">Show ${rad.length-5} more</button>`:''}</section>`:''}
-    ${m.doneToday.length?`<section><div class="sec-head"><h2>Done today</h2><span class="sub">${m.doneToday.length}</span></div>${listOf(m.doneToday,{compact:true})}</section>`:''}`}
+  return `${top}${coachCard(m)}${scorecard()}${typeof moneyStrip==='function'?moneyStrip():''}
+    <section><div class="sec-head"><h2>Priorities</h2><span class="sub">${m.wins.length?`${m.wins.filter(t=>t.status==='done').length} of ${m.wins.length} delivered`:'None committed'}</span></div><div class="wins">${winSlots}</div></section>
+    ${dayCalHtml()}
+    ${m.overdue.length?`<section><div class="sec-head"><h2 style="color:var(--danger)">Missed commitments</h2><button class="btn sm" data-act="triage">Decide all</button></div>${listOf(sortTasks(m.overdue).slice(0,6),{star:true})}${m.overdue.length>6?`<div class="hint" style="padding:0 6px">and ${m.overdue.length-6} more</div>`:''}</section>`:''}
+    ${rad.length?`<section><div class="sec-head"><h2>Exceptions</h2><span class="sub">${rad.length}</span></div><div class="radar">${rad.slice(0,S.sub.radarAll?99:5).map(alertHtml).join('')}</div>${rad.length>5&&!S.sub.radarAll?`<button class="btn ghost" data-act="radar-all">Show ${rad.length-5} more</button>`:''}</section>`:''}
+    ${m.doneToday.length?`<section><div class="sec-head"><h2>Delivered today</h2><span class="sub">${m.doneToday.length}</span></div>${listOf(m.doneToday,{compact:true})}</section>`:''}`}
 
 /* ---------- Upcoming ---------- */
 function viewUpcoming(){const td=today();const open=activeTasks();const days=[];
@@ -122,7 +125,7 @@ function viewAreas(){const seg=`<div class="segtabs"><button aria-pressed="true"
     <div class="agrid">${areas().map(a=>{const s=areaStats(a.n);return `<button class="acard" data-go="area" data-arg="${esc(a.n)}" style="--ac:var(${a.c})">
       <span class="an"><i></i>${esc(a.n)}</span>
       <span class="nums"><span><b>${s.act.length}</b> open</span>${s.ps.length?`<span><b>${s.ps.length}</b> proj</span>`:''}${s.late?`<span class="late"><b>${s.late}</b> late</span>`:''}${isIdeas(a.n)?`<span><b>${s.ideas}</b> ideas</span>`:''}</span>
-      ${isIdeas(a.n)?`<span class="nx"><small>Incubating</small>${s.ideas?plural(s.ideas,'idea'):'Nothing yet'}</span>`:s.next?`<span class="nx"><small>Next</small>${esc(s.next.title)}</span>`:`<span class="nx ${s.act.length?'none':''}" ${s.act.length?'':'style="color:var(--muted)"'}><small>Next</small>${s.act.length?'No next action set':'All clear'}</span>`}
+      ${isIdeas(a.n)?`<span class="nx"><small>Incubating</small>${s.ideas?plural(s.ideas,'idea'):'Nothing yet'}</span>`:s.next?`<span class="nx"><small>Next</small>${esc(s.next.title)}</span>`:`<span class="nx ${s.act.length?'none':''}" ${s.act.length?'':'style="color:var(--muted)"'}><small>Next</small>${s.act.length?'No next action. Fix it.':'Nothing open'}</span>`}
     </button>`}).join('')}</div>
     ${loose.length?`<section><div class="sec-head"><h2>Projects with no area</h2></div>${loose.map(projCard).join('')}</section>`:''}
     <div class="hint" style="padding:0 6px">Areas are the ongoing parts of your life. Projects inside them have an end. Notes live in your second brain, filed the same way.</div>`}
@@ -131,7 +134,7 @@ function projCard(p){const i=projectInfo(p);const c=pcolor(p);
     <span class="pt"><b>${esc(p.name)}</b><span class="health ${i.health}">${HEALTH[i.health]}</span></span>
     <div class="pbar"><i style="width:${Math.round(i.progress*100)}%"></i></div>
     <span class="meta"><span>${Math.round(i.progress*100)}% · ${i.done}/${i.work.length} steps</span>${p.deadline?`<span class="${p.deadline<today()?'late':''}">${ICON.flag}${fmtD(p.deadline)}</span>`:''}${i.overdue.length?`<span class="late">${i.overdue.length} late</span>`:''}</span>
-    <span class="nextline ${i.nextAction?'':'none'}">Next: <b>${i.nextAction?esc(i.nextAction.title):i.open.length?'needs a next step':'add the first step'}</b></span></button>`}
+    <span class="nextline ${i.nextAction?'':'none'}">Next: <b>${i.nextAction?esc(i.nextAction.title):i.open.length?'none set. A project without one is a wish.':'add the first step'}</b></span></button>`}
 function viewArea(n){if(!areaNames().includes(n))return viewAreas();const a=areas().find(x=>x.n===n);const s=areaStats(n);const td=today();
   const loose=s.open.filter(t=>!t.projectId);
   const next=sortTasks(loose.filter(t=>t.status==='next'));const waiting=s.open.filter(t=>t.status==='waiting');const someday=sortTasks(s.open.filter(t=>t.status==='someday'));

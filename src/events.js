@@ -2,7 +2,7 @@
 const VIEWS={today:viewToday,upcoming:viewUpcoming,inbox:viewInbox,areas:viewAreas,area:()=>viewArea(S.arg),project:()=>viewProject(S.arg),timeline:viewTimeline,brain:viewBrain,review:viewReview,settings:viewSettings,money:viewMoneyPage};
 let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})}
 let lastView='';
-function draw(){const el=document.getElementById('view');if(!el)return;tlBefore();
+function draw(){const el=document.getElementById('view');if(!el)return;tlBefore();dcBefore();
   const key=S.view+'/'+(S.arg||'');
   document.documentElement.dataset.theme=S.meta.theme&&S.meta.theme!=='auto'?S.meta.theme:'';
   const sh=shellHtml();document.getElementById('side').innerHTML=sh.side;document.getElementById('tabbar').innerHTML=sh.tabs;
@@ -11,7 +11,7 @@ function draw(){const el=document.getElementById('view');if(!el)return;tlBefore(
   document.getElementById('main').className=['project','timeline','areas'].includes(S.view)?'wide':'';
   if(key!==lastView){el.classList.add('enter');setTimeout(()=>el.classList.remove('enter'),500);lastView=key}
   const fab=document.getElementById('fab');if(fab)fab.hidden=!(typeof MC!=='undefined'&&MC.url&&['today','money'].includes(S.view));
-  tlAfter();drawTimer();
+  tlAfter();dcAfter();drawTimer();
   if(S.view==='brain'&&S.focusSearch){const q=document.getElementById('bq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}S.focusSearch=false}
   document.title=(S.view==='today'?'':({inbox:'Inbox',areas:'Areas',area:S.arg,project:S.projects[S.arg]?.name,timeline:'Timeline',brain:'Second brain',review:'Weekly review',settings:'Settings',money:'Money',upcoming:'Upcoming'}[S.view]||'')+' · ')+APP}
 function go(view,arg=null){if(view==='plus'){openCapture();return}S.view=view;S.arg=arg;if(view!=='project')S.sub.pmode=S.sub.pmode;
@@ -59,7 +59,7 @@ document.addEventListener('click',e=>{
     case 'start':startTimer(id,2);return;
     case 'timer-done':{const t=S.tasks[id];setTimer(null);if(t&&t.status!=='done')completeTask(id);return}
     case 'timer-more':setTimer({...T,until:Date.now()+15*60000,mins:15,rang:false});return;
-    case 'timer-stop':setTimer(null);toast('Stopped. You still started, and that counts.');return;
+    case 'timer-stop':setTimer(null);toast('Stopped.');return;
     case 'del':{const t=S.tasks[id];deleteTask(id);toast(`Deleted "${esc(t.title)}"`,()=>saveTask(t));return}
     case 'qs-today':moveTo(id,td);closeSheet();toast('Moved to today');return;
     case 'qs-tomorrow':moveTo(id,addDays(td,1));closeSheet();toast('Moved to tomorrow');return;
@@ -124,13 +124,16 @@ document.addEventListener('click',e=>{
       else if(d==='start'){saveTask({...t,resched:0});startTimer(id,2)}
       else if(d==='wait'){const who=prompt('Who will do it?')||'';saveTask({...t,status:'waiting',waitingOn:who,waitingSince:new Date().toISOString(),reviewOn:addDays(td,3),resched:0});closeSheet()}
       else{toSomeday(id);closeSheet();toast('Parked in Someday. It is not forgotten, just not now.')}return}
+    case 'dc-day':S.sub.day=id;render();return;
+    case 'dc-week':S.sub.day=addDays(S.sub.day||today(),+id);render();return;
+    case 'new-at':openTaskSheet(null,{due:id,status:'next'});return;
     case 'radar-all':S.sub.radarAll=true;render();return;
     case 'go-inbox':go('inbox');return;case 'go-review':go('review');return;case 'go-areas':closeSheet();go('areas');return;case 'go-upcoming':go('upcoming');return;case 'go-brain':go('brain');return;
     case 'go-ideas':{const n=areaNames().find(isIdeas);go(n?'area':'areas',n||null);return}
     case 'play':openPlay();return;
     case 'play-spend':{const mn=+el.dataset.m;const pl=playToday();if(mn>pl.left)return;const all={...(S.meta.play||{})};all[td]=[...(all[td]||[]),{what:id,mins:mn,at:new Date().toISOString()}];
       Object.keys(all).sort().slice(0,-30).forEach(k=>delete all[k]);saveMeta({play:all});closeSheet();toast(`Enjoy ${mn} minutes of ${esc(id.toLowerCase())}. You earned it.`);return}
-    case 'finish-review':{const ws=weekStart();if((S.meta.reviews||[]).some(d=>d>=ws))return;saveMeta({reviews:[...(S.meta.reviews||[]).slice(-50),td]});toast('<b>Weekly review done.</b> You are ahead of next week.');burst(null,true);tone([523,659,784,1047],.14,.09);return}
+    case 'finish-review':{const ws=weekStart();if((S.meta.reviews||[]).some(d=>d>=ws))return;saveMeta({reviews:[...(S.meta.reviews||[]).slice(-50),td]});toast('<b>Weekly review done.</b> Next week is under control.');tone([523,659,784,1047],.14,.09);return}
     case 'area-color':{const list=areas().map(x=>({...x}));const x=list.find(c=>c.n===id);if(!x)return;x.c=PALETTE[(PALETTE.indexOf(x.c)+1)%PALETTE.length];saveAreas(list);return}
     case 'area-up':{const i=+id;if(!i)return;const list=areas().map(x=>({...x}));[list[i-1],list[i]]=[list[i],list[i-1]];saveAreas(list);return}
     case 'area-rename':{const n=prompt('Rename area',id);if(!n||!n.trim()||n.trim()===id)return;const nn=n.trim();if(areaNames().some(x=>x.toLowerCase()===nn.toLowerCase())){toast('That name is already used.');return}

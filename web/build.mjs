@@ -18,7 +18,7 @@ const inject = (marker, file) => { if (!events.includes(marker)) throw new Error
 inject('/*@@MONEY_CLICK@@*/', 'src/money/click.js');
 inject('/*@@MONEY_CHANGE@@*/', 'src/money/change.js');
 inject('/*@@MONEY_SUBMIT@@*/', 'src/money/submit.js');
-const js = ['src/core.js', 'src/templates.js', 'src/timeline.js', 'src/views.js', 'src/sheets.js', 'src/money/money.js'].map(rd).join('\n') + '\n' + events;
+const js = ['src/core.js', 'src/templates.js', 'src/timeline.js', 'src/daycal.js', 'src/views.js', 'src/sheets.js', 'src/money/money.js'].map(rd).join('\n') + '\n' + events;
 const shell = `<div class="app"><nav class="side" id="side" aria-label="Main"></nav><main id="main"><div id="view"></div></main></div>
 <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
 <button class="fab" id="fab" data-act="qlog" hidden aria-label="Log a spend">₹</button>

@@ -90,15 +90,15 @@ function completeTask(id,ev){const t=S.tasks[id];if(!t)return;const td=today();
   saveTask({...t,prevStatus:t.status,status:'done',doneAt:new Date().toISOString(),carried:0});
   if(t.recur){const sp={...t,id:'t_'+uid(),due:nextDue(t),status:'next',createdAt:new Date().toISOString(),todayOn:null,mustWinOn:null,doneAt:null,resched:0};delete sp.prevStatus;if(sp.at)stampStart(sp);else{sp.startAt=null;sp.auto=false}saveTask(sp)}
   const rates=S.meta.playRates||PLAY;const earn=(rates[t.size||'M']||10)+(t.mustWinOn===td?5:0);
-  tone([660,880,1100],.07,.05);buzz(12);burst(ev,t.mustWinOn===td);
+  tone([660,990],.06,.05);buzz(12);
   const p=projOf(t);const i=p?projectInfo(p):null;
   const wins=tasks().filter(x=>x.mustWinOn===td);
-  if(t.mustWinOn===td&&wins.length>=3&&wins.every(x=>x.status==='done')){setTimeout(()=>{burst(null,true);toast('<b>All 3 done.</b> That is a winning day.')},500);return}
+  if(t.mustWinOn===td&&wins.length>=3&&wins.every(x=>x.status==='done')){setTimeout(()=>{burst(null,true);toast('<b>All 3 priorities delivered.</b> That was the job.')},500);return}
   if(p&&i&&i.open.length&&!i.nextAction&&!t.recur){toast(`+${earn} min · What's the next step for <b>${esc(p.name)}</b>?`,()=>openCapture({project:p.id,area:areaOfProject(p)}),'Add');return}
-  toast(`<b>Done.</b> +${earn} min play time`,()=>saveTask(t))}
+  toast(`<b>Delivered.</b> +${earn}m break earned`,()=>saveTask(t))}
 function toggleWin(id){const t=S.tasks[id];const td=today();if(!t)return;
   if(t.mustWinOn===td){saveTask({...t,mustWinOn:null});return}
-  const n=tasks().filter(x=>x.mustWinOn===td&&x.status!=='done').length;if(n>=3){toast('Three is the limit. Finish or remove one first. Fewer, finished, beats more, started.');return}
+  const n=tasks().filter(x=>x.mustWinOn===td&&x.status!=='done').length;if(n>=3){toast('Three priorities. No more. Deliver or drop one first.');return}
   saveTask({...t,mustWinOn:td,todayOn:td,status:['inbox','someday'].includes(t.status)?'next':t.status})}
 function moveTo(id,due){const t=S.tasks[id];if(!t)return;const td=today();const n={...t,due,todayOn:due===td?td:null,status:['inbox','someday'].includes(t.status)?'next':t.status};
   if(t.due&&t.due<=td&&due>td)n.resched=(t.resched||0)+1;if(t.mustWinOn&&due!==td)n.mustWinOn=null;if(n.at)stampStart(n);else if(n.auto){n.auto=false;n.startAt=null}
@@ -122,19 +122,19 @@ function openPlan(step=0){const td=today();S.flow={k:'plan',step};const m=todayM
   const dots=`<div class="steps">${[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
   if(step===0&&!m.overdue.length)step=S.flow.step=1;
   let body='';
-  if(step===0)body=`<h2>First, the leftovers</h2><p class="lead">${plural(m.overdue.length,'task')} slipped past their date. Decide each one so today starts clean.</p><div>${sortTasks(m.overdue).map(triRow).join('')}</div>`;
+  if(step===0)body=`<h2>Missed commitments</h2><p class="lead">${plural(m.overdue.length,'item')} slipped. Each gets a real date or gets killed. No carrying debt into today.</p><div>${sortTasks(m.overdue).map(triRow).join('')}</div>`;
   else if(step===1){const wins=tasks().filter(t=>t.mustWinOn===td);
     const cands=sortTasks(activeTasks().filter(t=>t.status==='next'&&!isBlocked(t))).slice(0,30);
-    body=`<h2>Pick your top 3</h2><p class="lead">If you only finished these today, would it be a good day? Choose up to three.</p>
+    body=`<h2>Commit to 3 priorities</h2><p class="lead">If only these get done today, was it a good day? Three. Not four.</p>
       <div class="list">${cands.map(t=>taskRow(t,{star:true,compact:true})).join('')||'<div class="row">Nothing ready. Capture something first.</div>'}</div>
       <div class="hint">${wins.length}/3 picked</div>`}
   else{const wins=tasks().filter(t=>t.mustWinOn===td);
-    body=`<h2>When will you do them?</h2><p class="lead">A task with a time gets done far more often than one without. Give each a slot, or let ${APP} fit them in.</p>
+    body=`<h2>Book the time</h2><p class="lead">A priority without a time slot is a wish. Book each one, or let ${APP} schedule them.</p>
       <div class="list">${wins.map(t=>`<div class="row"><div class="body"><b style="font-weight:550">${esc(t.title)}</b><div class="meta">${slotHm(t)?`<span>${ICON.clock}${fmtTime(slotHm(t))}${t.auto?' (suggested)':''}</span>`:'<span>No time yet</span>'}</div></div><input type="time" data-slot="${t.id}" value="${t.at||''}" style="border:0;background:var(--sunk);border-radius:10px;padding:8px 10px" aria-label="Time for ${esc(t.title)}"></div>`).join('')||'<div class="row">No top 3 picked.</div>'}</div>
       <button type="button" class="btn sm" data-act="layout" style="justify-self:start">Fit everything else into free slots</button>`}
-  sheet(`<div class="sheet" role="dialog" aria-label="Plan my day">${dots}${body}<div class="foot">${step?`<button class="btn ghost" data-act="plan-step" data-id="${step-1}">Back</button>`:'<span></span>'}<button class="btn primary" data-act="plan-step" data-id="${step+1}">${step===2?'Start my day':'Next'}</button></div></div>`)}
+  sheet(`<div class="sheet" role="dialog" aria-label="Plan my day">${dots}${body}<div class="foot">${step?`<button class="btn ghost" data-act="plan-step" data-id="${step-1}">Back</button>`:'<span></span>'}<button class="btn primary" data-act="plan-step" data-id="${step+1}">${step===2?'Lock the plan':'Next'}</button></div></div>`)}
 function finishPlan(){const td=today();saveMeta({plans:{...Object.fromEntries(Object.entries(S.meta.plans||{}).filter(([k])=>k>=addDays(td,-30))),[td]:true}});closeSheet();autoLayout();
-  const w=tasks().filter(t=>t.mustWinOn===td);toast(w.length?`<b>Day planned.</b> Start with ${esc(w[0].title)}.`:'<b>Day planned.</b>');tone([523,659,784],.1,.07)}
+  const w=tasks().filter(t=>t.mustWinOn===td);toast(w.length?`<b>Plan locked.</b> Start: ${esc(w[0].title)}.`:'<b>Plan locked.</b>');tone([523,784],.08,.06)}
 
 /* ---------- shutdown: close the day ---------- */
 function openShutdown(step=0){const td=today();S.flow={k:'shut',step};const tm=addDays(td,1);
@@ -142,19 +142,19 @@ function openShutdown(step=0){const td=today();S.flow={k:'shut',step};const tm=a
   const dots=`<div class="steps">${[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
   if(step===0&&!left.length)step=S.flow.step=1;
   let body='';
-  if(step===0)body=`<h2>What's left from today</h2><p class="lead">Move each one on purpose. Nothing stays open by accident.</p><div>${sortTasks(left).map(triRow).join('')}</div>`;
-  else if(step===1)body=`<h2>Empty your head</h2><p class="lead">Anything still on your mind? Write it down, one per line. It goes to your Inbox so you can stop holding it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises…"></textarea></div>`;
+  if(step===0)body=`<h2>Unfinished today</h2><p class="lead">Every item gets a decision. Nothing stays open by accident.</p><div>${sortTasks(left).map(triRow).join('')}</div>`;
+  else if(step===1)body=`<h2>Clear your head</h2><p class="lead">Every open loop, one per line. It goes to the Inbox. Stop carrying it.</p><div class="field"><textarea id="dump" rows="5" placeholder="Loose ends, worries, ideas, promises…"></textarea></div>`;
   else{const cands=sortTasks(activeTasks().filter(t=>t.status==='next'&&!isBlocked(t))).slice(0,20);const picked=tasks().filter(t=>t.mustWinOn===tm);
-    body=`<h2>Tomorrow's top 3</h2><p class="lead">Decide tonight, so tomorrow you just start. ${picked.length}/3 picked.</p><div class="list">${cands.map(t=>`<div class="row"><div class="body"><span style="font-weight:450">${esc(t.title)}</span><div class="meta">${areaOf(t)?`<span><i class="pdot" style="background:${areaVar(areaOf(t))}"></i>${esc(areaOf(t))}</span>`:''}${t.due?`<span class="${dueLabel(t.due).c}">${dueLabel(t.due).t}</span>`:''}</div></div><button class="mini star ${t.mustWinOn===tm?'on':''}" data-act="win-tm" data-id="${t.id}" aria-label="Top 3 tomorrow" style="color:${t.mustWinOn===tm?'var(--orange)':'var(--faint)'}">${ICON.star}</button></div>`).join('')}</div>`}
+    body=`<h2>Tomorrow's 3 priorities</h2><p class="lead">Decide tonight. Tomorrow you execute. ${picked.length}/3 set.</p><div class="list">${cands.map(t=>`<div class="row"><div class="body"><span style="font-weight:450">${esc(t.title)}</span><div class="meta">${areaOf(t)?`<span><i class="pdot" style="background:${areaVar(areaOf(t))}"></i>${esc(areaOf(t))}</span>`:''}${t.due?`<span class="${dueLabel(t.due).c}">${dueLabel(t.due).t}</span>`:''}</div></div><button class="mini star ${t.mustWinOn===tm?'on':''}" data-act="win-tm" data-id="${t.id}" aria-label="Top 3 tomorrow" style="color:${t.mustWinOn===tm?'var(--orange)':'var(--faint)'}">${ICON.star}</button></div>`).join('')}</div>`}
   sheet(`<div class="sheet" role="dialog" aria-label="Shut down">${dots}${body}<div class="foot">${step?`<button class="btn ghost" data-act="shut-step" data-id="${step-1}">Back</button>`:'<span></span>'}<button class="btn primary" data-act="shut-step" data-id="${step+1}">${step===2?'Close the day':'Next'}</button></div></div>`)}
 function finishShutdown(){const td=today();const m=todayModel();saveMeta({reports:{...(S.meta.reports||{}),[td]:{planned:m.plannedN,done:m.doneToday.length,closed:true}}});closeSheet();
-  toast('<b>Day closed.</b> Well done. Now rest.');tone([784,659,523],.12,.08)}
+  toast('<b>Day closed.</b> Off the clock.');tone([784,659,523],.12,.08)}
 
 /* ---------- inbox processing, one at a time (GTD) ---------- */
 function openProcess(){const t=openTasks().filter(x=>x.status==='inbox').sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''))[0];
   const n=notes().filter(x=>noteBucket(x)==='inbox').sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''))[0];
   const left=inboxCount();
-  if(!t&&!n){closeSheet();toast('<b>Inbox zero.</b> Everything has a home.');burst(null,true);return}
+  if(!t&&!n){closeSheet();toast('<b>Inbox zero.</b> Everything has an owner and a date.');return}
   S.flow={k:'process'};
   if(t)sheet(`<div class="sheet" role="dialog" aria-label="Sort inbox"><div class="kind">${left} left</div><h2>${esc(t.title)}</h2>
     <div class="field"><span class="lbl">Which area?</span>${areaSeg('pr-area',t.cat||'',true)}</div>
@@ -246,7 +246,7 @@ function noteToTask(id){const n=S.notes[id];if(!n)return;const t=newTask({title:
 
 /* ---------- smaller sheets ---------- */
 function openUnstick(id){const t=S.tasks[id];if(!t)return;
-  sheet(`<div class="sheet" role="dialog" aria-label="Unstick"><h2>Why is this stuck?</h2><p class="lead"><b style="color:var(--ink)">${esc(t.title)}</b> has been moved ${t.resched||0} times. Usually it's one of these.</p>
+  sheet(`<div class="sheet" role="dialog" aria-label="Unstick"><h2>This is stuck. Decide.</h2><p class="lead"><b style="color:var(--ink)">${esc(t.title)}</b> has been moved ${t.resched||0} times. Usually it's one of these.</p>
     <div class="quick" style="grid-template-columns:1fr 1fr">
       <button data-act="unstick-do" data-id="${id}" data-d="small">${ICON.target}It's too big<small style="font-weight:400;color:var(--muted)">Write the first tiny step</small></button>
       <button data-act="unstick-do" data-id="${id}" data-d="start">${ICON.bolt}I'm avoiding it<small style="font-weight:400;color:var(--muted)">Start for 2 minutes now</small></button>
@@ -267,7 +267,7 @@ function openGiveDates(pid){const list=openTasks().filter(t=>(!pid||t.projectId=
 let T=null;try{T=JSON.parse(localStorage.getItem('st-timer')||'null')}catch{}
 function setTimer(t){T=t;try{t?localStorage.setItem('st-timer',JSON.stringify(t)):localStorage.removeItem('st-timer')}catch{}drawTimer()}
 function startTimer(id,mins=2){const t=S.tasks[id];if(!t)return;closeSheet();setTimer({id,until:Date.now()+mins*60000,mins});saveTask({...t,starts:(t.starts||0)+1,todayOn:today(),status:['inbox','someday'].includes(t.status)?'next':t.status});tone([440,554,660],.08,.06);
-  toast(mins===2?'Just two minutes. You can stop after that.':`${mins} minutes of focus. Go.`)}
+  toast(mins===2?'Two minutes. Go.':`${mins} minutes of focus. Go.`)}
 function drawTimer(){const root=document.getElementById('timer-root');if(!root)return;const t=T&&S.tasks[T.id];if(!t){root.innerHTML='';return}
   const ms=T.until-Date.now();const over=ms<=0;const s=Math.max(0,Math.ceil(ms/1000));
   if(over&&!T.rang){T.rang=true;try{localStorage.setItem('st-timer',JSON.stringify(T))}catch{}tone([880,1100,1320],.12,.08);buzz([60,40,60])}
